@@ -16,11 +16,16 @@ namespace SaaSPlatform.API.Controllers
     public class TasksController : ControllerBase
     {
         private readonly ITaskService _taskService;
+        private readonly IProjectService? _projectService;
         private readonly INotificationService? _notificationService;
 
-        public TasksController(ITaskService taskService, INotificationService? notificationService = null)
+        public TasksController(
+            ITaskService taskService,
+            IProjectService? projectService = null,
+            INotificationService? notificationService = null)
         {
             _taskService = taskService;
+            _projectService = projectService;
             _notificationService = notificationService;
         }
 
@@ -29,17 +34,61 @@ namespace SaaSPlatform.API.Controllers
             [FromQuery] Guid? projectId = null,
             [FromQuery] string? status = null,
             [FromQuery] string? search = null,
+            [FromQuery] Guid? assignedUserId = null,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
             var tenantId = User.GetTenantId();
             if (tenantId == null) return Unauthorized();
 
+            var isRestricted = string.Equals(User.GetRole(), "Member", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            var userId = User.GetUserId();
+
+            if (isRestricted && userId.HasValue && projectId.HasValue && _projectService != null)
+            {
+                var isAssigned = await _projectService.IsUserAssignedToProjectAsync(projectId.Value, userId.Value);
+                if (!isAssigned)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this project." });
+                }
+            }
+
+            var memberUserId = isRestricted ? userId : null;
+
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 200);
 
-            var tasks = await _taskService.GetTasksPage(tenantId.Value, projectId, status, search, page, pageSize);
+            var tasks = (assignedUserId.HasValue || memberUserId.HasValue)
+                ? await _taskService.GetTasksPage(tenantId.Value, projectId, status, search, page, pageSize, assignedUserId, memberUserId)
+                : await _taskService.GetTasksPage(tenantId.Value, projectId, status, search, page, pageSize);
             return Ok(tasks);
+        }
+
+        [HttpGet("summary")]
+        public async Task<ActionResult<SaaSPlatform.Application.DTOS.Tasks.TaskSummaryDto>> GetTaskSummary([FromQuery] Guid? projectId = null)
+        {
+            var tenantId = User.GetTenantId();
+            if (tenantId == null) return Unauthorized();
+
+            var isRestricted = string.Equals(User.GetRole(), "Member", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            var userId = User.GetUserId();
+
+            if (isRestricted && userId.HasValue && projectId.HasValue && _projectService != null)
+            {
+                var isAssigned = await _projectService.IsUserAssignedToProjectAsync(projectId.Value, userId.Value);
+                if (!isAssigned)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this project." });
+                }
+            }
+
+            var memberUserId = isRestricted ? userId : null;
+            var summary = memberUserId.HasValue
+                ? await _taskService.GetTaskSummaryAsync(tenantId.Value, projectId, memberUserId.Value, null)
+                : await _taskService.GetTaskSummaryAsync(tenantId.Value, projectId);
+            return Ok(summary);
         }
 
         [HttpPatch("{id}/status")]
@@ -59,6 +108,18 @@ namespace SaaSPlatform.API.Controllers
             if (string.Equals(userRole, "Member", StringComparison.OrdinalIgnoreCase) && existing.AssignedUserId != userId)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "Members can only update the status of their own assigned tasks." });
+            }
+
+            if (string.Equals(userRole, "Manager", StringComparison.OrdinalIgnoreCase) && _projectService != null)
+            {
+                if (userId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(existing.ProjectId, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to update tasks in this project." });
+                    }
+                }
             }
 
             var result = await _taskService.UpdateStatusAsync(id, dto.Status);
@@ -89,6 +150,41 @@ namespace SaaSPlatform.API.Controllers
             if (task == null || (task.TenantId != tenantId.Value && !User.IsSuperAdmin()))
                 return NotFound();
 
+            var userRole = User.GetRole();
+            var isMember = string.Equals(userRole, "Member", StringComparison.OrdinalIgnoreCase);
+            var isManager = string.Equals(userRole, "Manager", StringComparison.OrdinalIgnoreCase);
+            var userId = User.GetUserId();
+
+            if (isMember)
+            {
+                if (userId.HasValue && task.AssignedUserId != userId.Value)
+                {
+                    if (_projectService != null)
+                    {
+                        var isAssigned = await _projectService.IsUserAssignedToProjectAsync(task.ProjectId, userId.Value);
+                        if (!isAssigned)
+                        {
+                            return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this task." });
+                        }
+                    }
+                    else
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this task." });
+                    }
+                }
+            }
+            else if (isManager)
+            {
+                if (userId.HasValue && _projectService != null)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(task.ProjectId, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this task." });
+                    }
+                }
+            }
+
             return Ok(task);
         }
 
@@ -98,6 +194,20 @@ namespace SaaSPlatform.API.Controllers
         {
             var tenantId = User.GetTenantId();
             if (tenantId == null) return Unauthorized();
+
+            var isManager = string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            if (isManager && _projectService != null)
+            {
+                var currentUserId = User.GetUserId();
+                if (currentUserId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(dto.ProjectId, currentUserId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to create tasks in this project." });
+                    }
+                }
+            }
 
             dto.TenantId = tenantId.Value;
             if (string.IsNullOrWhiteSpace(dto.Name) && !string.IsNullOrWhiteSpace(dto.Title))
@@ -153,6 +263,20 @@ namespace SaaSPlatform.API.Controllers
             if (existing == null || (existing.TenantId != tenantId.Value && !User.IsSuperAdmin()))
                 return NotFound();
 
+            var isManager = string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            if (isManager && _projectService != null)
+            {
+                var userId = User.GetUserId();
+                if (userId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(existing.ProjectId, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to edit tasks in this project." });
+                    }
+                }
+            }
+
             if (string.IsNullOrWhiteSpace(dto.Name) && !string.IsNullOrWhiteSpace(dto.Title))
             {
                 dto.Name = dto.Title;
@@ -189,6 +313,20 @@ namespace SaaSPlatform.API.Controllers
             var existing = await _taskService.GetByIdAsync(Id);
             if (existing == null || (existing.TenantId != tenantId.Value && !User.IsSuperAdmin()))
                 return NotFound();
+
+            var isManager = string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            if (isManager && _projectService != null)
+            {
+                var userId = User.GetUserId();
+                if (userId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(existing.ProjectId, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to delete tasks in this project." });
+                    }
+                }
+            }
 
             await _taskService.DeleteAsync(Id);
 

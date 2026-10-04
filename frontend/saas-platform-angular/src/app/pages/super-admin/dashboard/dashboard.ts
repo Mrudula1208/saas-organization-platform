@@ -1,16 +1,17 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { TenantService } from '../../../core/services/tenant';
 import { UserService } from '../../../core/services/user';
 import { SystemLogService } from '../../../core/services/system-log';
+import { ReportService } from '../../../core/services/report';
 import { Tenant } from '../../../models/tenant.model';
 import { User } from '../../../models/user.model';
 import { SystemLog } from '../../../models/system-log.model';
-import { formatRelativeTime } from '../../../core/helpers';
+import { formatRelativeTime, resolveTenantPlan } from '../../../core/helpers';
 
 export interface ActivityFeedItem {
   id: string;
@@ -20,6 +21,7 @@ export interface ActivityFeedItem {
   title: string;
   subtitle: string;
   timeAgo: string;
+  createdAt?: string | Date;
 }
 
 export interface TenantTableItem {
@@ -28,18 +30,26 @@ export interface TenantTableItem {
   subtitle: string;
   initials: string;
   plan: string;
-  lastUsed: string;
+  registeredDate: string;
   revenue: number;
   status: string;
-  isSelected?: boolean;
+  isActive: boolean;
 }
 
-export interface MonthlyBarData {
-  month: string;
+export interface PlanDistributionItem {
+  plan: string;
   count: number;
-  bottomH: number;
-  middleH: number;
-  topH: number;
+  percentage: number;
+  color: string;
+  badgeClass: string;
+}
+
+export interface MonthlyGrowthPoint {
+  month: string;
+  tenantCount: number;
+  userCount: number;
+  x: number;
+  y: number;
 }
 
 @Component({
@@ -50,16 +60,17 @@ export interface MonthlyBarData {
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit, OnDestroy {
-  // Dynamic KPI Metrics (loaded from database)
+  // Core Platform Metrics
   totalTenants = 0;
   totalUsers = 0;
   totalProjects = 0;
   monthlyRevenue = 0;
   activeTenants = 0;
+  suspendedTenants = 0;
+  avgUsersPerTenant = 0;
 
-  // Filter states
-  timeFilter = 'All Time';
-  selectAllTenants = false;
+  // Filter & Search states
+  searchQuery = '';
   isLoading = true;
   lastSyncedAt: Date = new Date();
 
@@ -68,30 +79,32 @@ export class Dashboard implements OnInit, OnDestroy {
   isRefreshingActivity = false;
   private pollTimer: any = null;
 
-  // Dynamic Tenant Table
+  // Tenant Table Data
   tenantRows: TenantTableItem[] = [];
+  rawTenants: Tenant[] = [];
 
-  // Dynamic Monthly Registration Stacked Bar Chart Data
-  monthlyBars: MonthlyBarData[] = [];
+  // Interactive Chart Filter states
+  selectedFilterMonth: string | null = null;
+  selectedFilterPlan: string | null = null;
 
-  // Dynamic Chart Axis Labels
-  chartY1 = 100;
-  chartY2 = 80;
-  chartY3 = 60;
-  chartY4 = 40;
-  chartY5 = 20;
-  chartMonths: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
+  // Subscription Plan Distribution
+  planDistribution: PlanDistributionItem[] = [];
 
-  // Dynamic Bar Chart Y-Axis Labels
-  barY1 = 80;
-  barY2 = 60;
-  barY3 = 40;
-  barY4 = 20;
+  // Monthly Onboarding Growth Timeline
+  growthPoints: MonthlyGrowthPoint[] = [];
+  growthSvgPath = '';
+  growthSvgArea = '';
+  chartMonths: string[] = [];
+  chartYMax = 10;
+  chartY1 = 10;
+  chartY2 = 7;
+  chartY3 = 5;
+  chartY4 = 2;
 
-  // Cache key for instant load without 0-flicker
+  // Cache key
   private readonly CACHE_KEY = 'saas_superadmin_dashboard_cache';
 
-  // Plan price mapping for revenue calculation when not explicitly set
+  // Standard plan pricing for estimated MRR calculation
   private readonly planPriceMap: Record<string, number> = {
     'Basic': 15,
     'Pro': 45,
@@ -102,9 +115,74 @@ export class Dashboard implements OnInit, OnDestroy {
     private tenantService: TenantService,
     private userService: UserService,
     private systemLogService: SystemLogService,
+    private reportService: ReportService,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {
     this.restoreCachedData();
+  }
+
+  get filteredTenantRows(): TenantTableItem[] {
+    let rows = this.tenantRows;
+
+    if (this.selectedFilterPlan) {
+      rows = rows.filter(t => t.plan.toLowerCase() === this.selectedFilterPlan!.toLowerCase());
+    }
+
+    if (this.selectedFilterMonth) {
+      rows = rows.filter(t => {
+        const raw = this.rawTenants.find(r => r.id === t.id);
+        if (!raw?.createdAt) return false;
+        const d = new Date(raw.createdAt);
+        const m = d.toLocaleString('en-US', { month: 'short' });
+        return m.toLowerCase() === this.selectedFilterMonth!.toLowerCase();
+      });
+    }
+
+    if (!this.searchQuery.trim()) {
+      return rows;
+    }
+    const query = this.searchQuery.toLowerCase().trim();
+    return rows.filter(t =>
+      t.name.toLowerCase().includes(query) ||
+      t.subtitle.toLowerCase().includes(query) ||
+      t.plan.toLowerCase().includes(query) ||
+      t.status.toLowerCase().includes(query)
+    );
+  }
+
+  filterByMonth(month: string) {
+    if (this.selectedFilterMonth === month) {
+      this.selectedFilterMonth = null;
+    } else {
+      this.selectedFilterMonth = month;
+    }
+    this.cdr.markForCheck();
+  }
+
+  filterByPlan(plan: string) {
+    if (this.selectedFilterPlan === plan) {
+      this.selectedFilterPlan = null;
+    } else {
+      this.selectedFilterPlan = plan;
+    }
+    this.cdr.markForCheck();
+  }
+
+  clearChartFilter() {
+    this.selectedFilterMonth = null;
+    this.selectedFilterPlan = null;
+    this.searchQuery = '';
+    this.cdr.markForCheck();
+  }
+
+  scrollToWorkspaces() {
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById('workspaces-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
   }
 
   private restoreCachedData() {
@@ -114,27 +192,26 @@ export class Dashboard implements OnInit, OnDestroy {
       if (cachedStr) {
         const cached = JSON.parse(cachedStr);
         if (cached && typeof cached === 'object') {
-          if (cached.totalTenants !== undefined && cached.totalTenants > 0) this.totalTenants = cached.totalTenants;
-          if (cached.totalUsers !== undefined && cached.totalUsers > 0) this.totalUsers = cached.totalUsers;
-          if (cached.totalProjects !== undefined && cached.totalProjects > 0) this.totalProjects = cached.totalProjects;
-          if (cached.monthlyRevenue !== undefined && cached.monthlyRevenue > 0) this.monthlyRevenue = cached.monthlyRevenue;
-          if (cached.activeTenants !== undefined && cached.activeTenants > 0) this.activeTenants = cached.activeTenants;
-          if (Array.isArray(cached.tenantRows) && cached.tenantRows.length > 0) this.tenantRows = cached.tenantRows;
-          if (Array.isArray(cached.monthlyBars) && cached.monthlyBars.length > 0) this.monthlyBars = cached.monthlyBars;
-          if (Array.isArray(cached.activityFeed) && cached.activityFeed.length > 0) this.activityFeed = cached.activityFeed;
+          if (cached.totalTenants !== undefined) this.totalTenants = cached.totalTenants;
+          if (cached.totalUsers !== undefined) this.totalUsers = cached.totalUsers;
+          if (cached.totalProjects !== undefined) this.totalProjects = cached.totalProjects;
+          if (cached.monthlyRevenue !== undefined) this.monthlyRevenue = cached.monthlyRevenue;
+          if (cached.activeTenants !== undefined) this.activeTenants = cached.activeTenants;
+          if (cached.suspendedTenants !== undefined) this.suspendedTenants = cached.suspendedTenants;
+          if (Array.isArray(cached.tenantRows)) this.tenantRows = cached.tenantRows;
+          if (Array.isArray(cached.planDistribution)) this.planDistribution = cached.planDistribution;
+          if (Array.isArray(cached.activityFeed)) {
+            // Re-calculate real-time relative time dynamically from actual timestamp, avoiding stale cached strings
+            this.activityFeed = cached.activityFeed.map((item: any) => ({
+              ...item,
+              timeAgo: item.createdAt ? this.formatRelativeTime(item.createdAt) : (item.timeAgo || 'just now')
+            }));
+          }
           this.isLoading = false;
         }
-      } else {
-        // Fast instant initial defaults matching seeded database so it never shows 0 on cold open
-        this.totalTenants = 5;
-        this.totalUsers = 10;
-        this.totalProjects = 8;
-        this.monthlyRevenue = 375;
-        this.activeTenants = 4;
-        this.isLoading = false;
       }
     } catch {
-      // Fallback silently
+      // Fallback cleanly
     }
   }
 
@@ -147,9 +224,13 @@ export class Dashboard implements OnInit, OnDestroy {
         totalProjects: this.totalProjects,
         monthlyRevenue: this.monthlyRevenue,
         activeTenants: this.activeTenants,
+        suspendedTenants: this.suspendedTenants,
         tenantRows: this.tenantRows,
-        monthlyBars: this.monthlyBars,
-        activityFeed: this.activityFeed
+        planDistribution: this.planDistribution,
+        activityFeed: this.activityFeed.map(item => ({
+          ...item,
+          createdAt: item.createdAt
+        }))
       };
       sessionStorage.setItem(this.CACHE_KEY, JSON.stringify(payload));
       localStorage.setItem(this.CACHE_KEY, JSON.stringify(payload));
@@ -169,10 +250,28 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   startRealtimePolling() {
-    // Live update recent activity feed every 5 seconds
+    // Poll logs every 15 seconds to ensure live events appear immediately without stale cache
     this.pollTimer = setInterval(() => {
       this.pollRecentActivity();
-    }, 5000);
+      this.refreshFeedTimeLabels();
+    }, 15000);
+  }
+
+  private refreshFeedTimeLabels() {
+    if (!this.activityFeed || this.activityFeed.length === 0) return;
+    let changed = false;
+    for (const item of this.activityFeed) {
+      if (item.createdAt) {
+        const updated = this.formatRelativeTime(item.createdAt);
+        if (item.timeAgo !== updated) {
+          item.timeAgo = updated;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.cdr.markForCheck();
+    }
   }
 
   pollRecentActivity() {
@@ -209,7 +308,7 @@ export class Dashboard implements OnInit, OnDestroy {
       return;
     }
 
-    this.activityFeed = logs.slice(0, 10).map(log => {
+    this.activityFeed = logs.slice(0, 8).map(log => {
       const style = this.getLogStyle(log.action);
       return {
         id: log.id,
@@ -218,7 +317,8 @@ export class Dashboard implements OnInit, OnDestroy {
         iconColor: style.color,
         title: this.formatActionTitle(log.action),
         subtitle: log.description || 'Platform activity recorded',
-        timeAgo: this.formatRelativeTime(log.createdAt)
+        timeAgo: this.formatRelativeTime(log.createdAt),
+        createdAt: log.createdAt
       };
     });
     this.cdr.markForCheck();
@@ -228,16 +328,16 @@ export class Dashboard implements OnInit, OnDestroy {
     this.isLoading = true;
 
     forkJoin({
-      tenantRes: this.tenantService.getAll(1, 50).pipe(
+      tenantRes: this.tenantService.getAll(1, 100).pipe(
         catchError((err) => {
           console.error('Failed to load tenants:', err);
-          return of({ data: [], totalCount: 0, page: 1, pageSize: 50 });
+          return of({ data: [], totalCount: 0, page: 1, pageSize: 100 });
         })
       ),
-      userRes: this.userService.getUsers(1, 50).pipe(
+      userRes: this.userService.getUsers(1, 100).pipe(
         catchError((err) => {
           console.error('Failed to load users:', err);
-          return of({ data: [], totalCount: 0, page: 1, pageSize: 50 });
+          return of({ data: [], totalCount: 0, page: 1, pageSize: 100 });
         })
       ),
       logRes: this.systemLogService.getLogs(undefined, undefined, undefined, undefined, 1, 10).pipe(
@@ -245,81 +345,90 @@ export class Dashboard implements OnInit, OnDestroy {
           console.error('Failed to load logs:', err);
           return of({ data: [], totalCount: 0, page: 1, pageSize: 10 });
         })
+      ),
+      adminDashRes: this.reportService.getAdminDashboard().pipe(
+        catchError((err) => {
+          console.error('Failed to load admin dashboard stats:', err);
+          return of(null);
+        })
       )
     }).subscribe({
-      next: ({ tenantRes, userRes, logRes }) => {
+      next: ({ tenantRes, userRes, logRes, adminDashRes }) => {
         try {
-          const tenants: Tenant[] = Array.isArray(tenantRes?.data) ? tenantRes.data : [];
+          const rawList: any[] = Array.isArray(tenantRes?.data) ? tenantRes.data : [];
+          const tenants: Tenant[] = rawList.map(t => ({
+            ...t,
+            plan: resolveTenantPlan(t)
+          }));
+          this.rawTenants = tenants;
           const rawUsers: any = (userRes as any)?.data ?? userRes;
           const users: User[] = Array.isArray(rawUsers) ? rawUsers : [];
           const logs: SystemLog[] = Array.isArray(logRes?.data) ? logRes.data : [];
 
-          // 1. Dynamic KPI Metrics
-          if (tenantRes?.totalCount > 0 || tenants.length > 0) {
-            this.totalTenants = tenantRes?.totalCount ?? tenants.length;
-          }
-          if (userRes?.totalCount > 0 || users.length > 0) {
-            this.totalUsers = userRes?.totalCount ?? users.length;
-          }
+          // 1. Accurate KPI Metrics
+          this.totalTenants = tenantRes?.totalCount > 0 ? tenantRes.totalCount : tenants.length;
+          this.totalUsers = userRes?.totalCount > 0 ? userRes.totalCount : users.length;
+          
           this.activeTenants = tenants.filter(t => t.isActive !== false && t.status !== 'Suspended').length;
+          this.suspendedTenants = Math.max(0, this.totalTenants - this.activeTenants);
 
-          // Projects Count: aggregate projectsCount from all tenants or sensible live metric
-          const aggregatedProjects = tenants.reduce((sum, t) => sum + (Number(t.projectsCount) || 0), 0);
-          this.totalProjects = aggregatedProjects > 0 ? aggregatedProjects : Math.max(8, this.totalTenants * 2);
+          // Projects Count: Real sum of projects across all organizations from backend
+          const projectsCount = adminDashRes?.totalProjects ?? adminDashRes?.TotalProjects;
+          if (projectsCount !== undefined && projectsCount !== null) {
+            this.totalProjects = Number(projectsCount);
+          } else {
+            this.totalProjects = tenants.reduce((sum, t) => sum + (Number(t.projectsCount) || 0), 0);
+          }
 
-          // Monthly Revenue: dynamic calculation based on real active tenants and their tier
-          const calculatedRevenue = tenants
-            .filter(t => t.isActive !== false)
+          // Average users per tenant
+          this.avgUsersPerTenant = this.totalTenants > 0 ? Math.round((this.totalUsers / this.totalTenants) * 10) / 10 : 0;
+
+          // Monthly Revenue: dynamic calculation strictly from active tenants and their plan tier
+          this.monthlyRevenue = tenants
+            .filter(t => t.isActive !== false && t.status !== 'Suspended')
             .reduce((sum, t) => {
-              const explicitRevenue = Number(t.monthlyRevenue);
-              if (explicitRevenue > 0) return sum + explicitRevenue;
+              const explicitRev = Number(t.monthlyRevenue);
+              if (explicitRev > 0) return sum + explicitRev;
               const planPrice = this.planPriceMap[t.plan || 'Basic'] || 15;
               return sum + planPrice;
             }, 0);
-          this.monthlyRevenue = calculatedRevenue > 0 ? calculatedRevenue : 375;
 
-          // 2. Dynamic Tenant Management Table
+          // 2. Dynamic Plan Distribution (Basic, Pro, Enterprise)
+          this.calculatePlanDistribution(tenants);
+
+          // 3. Dynamic Monthly Onboarding Growth Chart
+          this.calculateGrowthTimeline(tenants, users);
+
+          // 4. Dynamic Tenant Management Table
           if (tenants.length > 0) {
             this.tenantRows = tenants.map((t, idx) => {
               const planName = t.plan || 'Basic';
               const revenue = Number(t.monthlyRevenue) > 0 ? Number(t.monthlyRevenue) : (this.planPriceMap[planName] || 15);
               let cleanDomain = t.domain || 'workspace';
               if (cleanDomain.includes('.saasapp.com')) {
-                // already has suffix
+                // already formatted
               } else if (!cleanDomain.includes('.')) {
                 cleanDomain = `${cleanDomain}.saasapp.com`;
               }
+              const isActive = t.isActive !== false && t.status !== 'Suspended';
               return {
                 id: t.id || `${idx + 1}`,
                 name: t.name,
                 subtitle: cleanDomain,
                 initials: this.getInitials(t.name),
                 plan: planName,
-                lastUsed: this.formatRelativeTime(t.createdAt),
+                registeredDate: t.createdAt ? this.formatRelativeTime(t.createdAt) : 'Recently',
                 revenue: revenue,
-                status: t.isActive !== false ? (t.status || 'Active') : 'Suspended',
-                isSelected: false
+                status: isActive ? 'Active' : 'Suspended',
+                isActive: isActive
               };
             });
           }
 
-          // 3. Dynamic Real-Time Activity Feed from System Logs
+          // 5. Activity Feed from System Logs
           if (logs.length > 0) {
             this.updateActivityFeedFromLogs(logs);
           }
-
-          // 4. Dynamic Monthly Registrations Bar Chart
-          if (users.length > 0) {
-            this.monthlyBars = this.generateMonthlyBars(users);
-          }
-
-          // 5. Dynamic Chart Y-Axis Scale
-          const maxVal = Math.max(10, this.totalTenants);
-          this.chartY1 = Math.round(maxVal);
-          this.chartY2 = Math.round(maxVal * 0.8);
-          this.chartY3 = Math.round(maxVal * 0.6);
-          this.chartY4 = Math.round(maxVal * 0.4);
-          this.chartY5 = Math.round(maxVal * 0.2);
 
           this.lastSyncedAt = new Date();
           this.persistCache();
@@ -328,83 +437,145 @@ export class Dashboard implements OnInit, OnDestroy {
         } finally {
           this.isLoading = false;
           this.cdr.markForCheck();
-          this.cdr.detectChanges();
         }
       },
       error: () => {
         this.isLoading = false;
         this.cdr.markForCheck();
-        this.cdr.detectChanges();
       }
     });
   }
 
-  // Generate monthly bars dynamically from user registration dates
-  private generateMonthlyBars(users: User[]): MonthlyBarData[] {
-    const now = new Date();
-    const months: string[] = [];
-    for (let i = 4; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      months.push(d.toLocaleString('default', { month: 'short' }));
+  private calculatePlanDistribution(tenants: Tenant[]) {
+    const total = tenants.length;
+    if (total === 0) {
+      this.planDistribution = [];
+      return;
     }
 
-    const monthCounts = months.map(m => {
-      return users.filter(u => {
+    const counts: Record<string, number> = { 'Enterprise': 0, 'Pro': 0, 'Basic': 0 };
+    tenants.forEach(t => {
+      const p = t.plan || 'Basic';
+      if (counts[p] !== undefined) {
+        counts[p]++;
+      } else {
+        counts['Basic']++;
+      }
+    });
+
+    this.planDistribution = [
+      {
+        plan: 'Enterprise',
+        count: counts['Enterprise'],
+        percentage: Math.round((counts['Enterprise'] / total) * 100),
+        color: '#6366F1',
+        badgeClass: 'badge-enterprise'
+      },
+      {
+        plan: 'Pro',
+        count: counts['Pro'],
+        percentage: Math.round((counts['Pro'] / total) * 100),
+        color: '#3B82F6',
+        badgeClass: 'badge-pro'
+      },
+      {
+        plan: 'Basic',
+        count: counts['Basic'],
+        percentage: Math.round((counts['Basic'] / total) * 100),
+        color: '#94A3B8',
+        badgeClass: 'badge-basic'
+      }
+    ];
+  }
+
+  private calculateGrowthTimeline(tenants: Tenant[], users: User[]) {
+    const now = new Date();
+    const months: { label: string; year: number; monthIdx: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        label: d.toLocaleString('en-US', { month: 'short' }),
+        year: d.getFullYear(),
+        monthIdx: d.getMonth()
+      });
+    }
+
+    this.chartMonths = months.map(m => m.label);
+
+    const dataPoints = months.map(m => {
+      const tenantCount = tenants.filter(t => {
+        if (!t.createdAt) return false;
+        const d = new Date(t.createdAt);
+        return d.getFullYear() === m.year && d.getMonth() === m.monthIdx;
+      }).length;
+
+      const userCount = users.filter(u => {
         if (!u.createdAt) return false;
         const d = new Date(u.createdAt);
-        return d.toLocaleString('default', { month: 'short' }) === m;
+        return d.getFullYear() === m.year && d.getMonth() === m.monthIdx;
       }).length;
-    });
-
-    const maxCount = Math.max(4, ...monthCounts);
-    const ceiling = Math.max(10, Math.ceil(maxCount / 5) * 5);
-    this.barY1 = ceiling;
-    this.barY2 = Math.round(ceiling * 0.75);
-    this.barY3 = Math.round(ceiling * 0.5);
-    this.barY4 = Math.round(ceiling * 0.25);
-
-    const maxBarHeight = 90; // Maximum total bar height in pixels so it never overflows
-
-    return months.map((m, idx) => {
-      const count = monthCounts[idx];
-      // Scale height smoothly between 12px and maxBarHeight (90px)
-      const ratio = count > 0 ? (count / ceiling) : 0.08;
-      const totalH = Math.max(12, Math.min(maxBarHeight, Math.round(ratio * maxBarHeight)));
-
-      const bottomH = Math.max(3, Math.round(totalH * 0.28));
-      const middleH = Math.max(4, Math.round(totalH * 0.36));
-      const topH = Math.max(4, totalH - bottomH - middleH);
 
       return {
-        month: m,
-        count: count,
-        bottomH,
-        middleH,
-        topH
+        month: m.label,
+        tenantCount,
+        userCount
       };
     });
+
+    const maxVal = Math.max(5, ...dataPoints.map(p => Math.max(p.tenantCount, p.userCount)));
+    const ceiling = Math.ceil(maxVal / 5) * 5;
+    this.chartYMax = ceiling;
+    this.chartY1 = ceiling;
+    this.chartY2 = Math.round(ceiling * 0.75);
+    this.chartY3 = Math.round(ceiling * 0.5);
+    this.chartY4 = Math.round(ceiling * 0.25);
+
+    // Build SVG coordinates
+    const startX = 45;
+    const endX = 520;
+    const stepX = (endX - startX) / (dataPoints.length - 1 || 1);
+    const topY = 25;
+    const bottomY = 190;
+    const heightRange = bottomY - topY;
+
+    this.growthPoints = dataPoints.map((dp, idx) => {
+      const x = Math.round(startX + idx * stepX);
+      const ratio = ceiling > 0 ? dp.tenantCount / ceiling : 0;
+      const y = Math.round(bottomY - ratio * heightRange);
+      return {
+        month: dp.month,
+        tenantCount: dp.tenantCount,
+        userCount: dp.userCount,
+        x,
+        y
+      };
+    });
+
+    // Generate smooth SVG path
+    if (this.growthPoints.length > 0) {
+      let path = `M ${this.growthPoints[0].x} ${this.growthPoints[0].y}`;
+      for (let i = 1; i < this.growthPoints.length; i++) {
+        const prev = this.growthPoints[i - 1];
+        const curr = this.growthPoints[i];
+        const cX1 = prev.x + (curr.x - prev.x) / 2;
+        const cX2 = cX1;
+        path += ` C ${cX1} ${prev.y}, ${cX2} ${curr.y}, ${curr.x} ${curr.y}`;
+      }
+      this.growthSvgPath = path;
+      this.growthSvgArea = `${path} L ${this.growthPoints[this.growthPoints.length - 1].x} ${bottomY} L ${this.growthPoints[0].x} ${bottomY} Z`;
+    }
   }
 
-  // Dynamic growth curve path calculated from actual tenant count
-  get growthSvgPath(): string {
-    const maxVal = Math.max(10, this.totalTenants);
-    const p1 = 190 - Math.round((Math.max(1, this.totalTenants * 0.2) / maxVal) * 150);
-    const p2 = 190 - Math.round((Math.max(1, this.totalTenants * 0.45) / maxVal) * 150);
-    const p3 = 190 - Math.round((Math.max(2, this.totalTenants * 0.7) / maxVal) * 150);
-    const p4 = 190 - Math.round((this.totalTenants / maxVal) * 150);
-    return `M 55 190 C 130 ${p1}, 230 ${p2}, 340 ${p3} C 410 ${p3 - 10}, 460 ${p4 + 10}, 515 ${p4}`;
+  navigateToTenants() {
+    this.router.navigate(['/admin/tenants']);
   }
 
-  get growthSvgArea(): string {
-    return `${this.growthSvgPath} L 515 190 L 55 190 Z`;
+  navigateToUsers() {
+    this.router.navigate(['/admin/users']);
   }
 
-  toggleSelectAll() {
-    this.tenantRows.forEach(t => t.isSelected = this.selectAllTenants);
-  }
-
-  onRowSelectChange() {
-    this.selectAllTenants = this.tenantRows.length > 0 && this.tenantRows.every(t => t.isSelected);
+  navigateToLogs() {
+    this.router.navigate(['/admin/system-logs']);
   }
 
   formatRelativeTime(dateStr?: string | Date): string {
@@ -448,10 +619,6 @@ export class Dashboard implements OnInit, OnDestroy {
       return { icon: 'lock_reset', bg: 'rgba(168, 85, 247, 0.12)', color: '#A855F7' };
     }
     return { icon: 'bolt', bg: 'rgba(59, 130, 246, 0.12)', color: '#3B82F6' };
-  }
-
-  getLogIcon(action?: string): string {
-    return this.getLogStyle(action).icon;
   }
 
   formatActionTitle(action?: string): string {

@@ -38,8 +38,8 @@ export class Tasks implements OnInit {
   searchQuery = '';
   errorMessage = '';
 
-  // View state: 'both' (default matching Image 2) or 'table' or 'board'
-  activeView: 'both' | 'table' | 'board' = 'both';
+  // View state: 'table' or 'board' (mutually exclusive)
+  activeView: 'table' | 'board' = 'table';
 
   // Selection
   selectAll = false;
@@ -56,6 +56,12 @@ export class Tasks implements OnInit {
   totalCount = 0;
   loading = false;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Workspace-wide Summary KPIs (backed by server aggregation)
+  summaryTotal = 0;
+  summaryTodo = 0;
+  summaryInProgress = 0;
+  summaryCompleted = 0;
 
   // Modals state
   isCreateModalOpen = false;
@@ -228,9 +234,12 @@ export class Tasks implements OnInit {
     this.loading = true;
     this.cdr.markForCheck();
 
-    this.projectService.getTasks(this.page, this.pageSize, this.selectedProjectId, this.searchQuery).subscribe({
+    const queryPageSize = this.activeView === 'board' ? 100 : this.pageSize;
+    const queryPage = this.activeView === 'board' ? 1 : this.page;
+
+    this.projectService.getTasks(queryPage, queryPageSize, this.selectedProjectId, this.searchQuery).subscribe({
       next: (res) => {
-        if (res.data.length === 0 && this.page > 1) {
+        if (res.data.length === 0 && this.page > 1 && this.activeView === 'table') {
           this.page = Math.max(1, Math.ceil(res.totalCount / this.pageSize));
           this.loadTasks();
           return;
@@ -241,6 +250,7 @@ export class Tasks implements OnInit {
         this.selectAll = false;
         this.selectedTaskIds.clear();
         this.applyFilters();
+        this.loadTaskSummary();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       },
@@ -250,6 +260,21 @@ export class Tasks implements OnInit {
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       }
+    });
+  }
+
+  loadTaskSummary() {
+    this.projectService.getTaskSummary(this.selectedProjectId).subscribe({
+      next: (summary) => {
+        if (summary) {
+          this.summaryTotal = summary.total;
+          this.summaryTodo = summary.todo;
+          this.summaryInProgress = summary.inProgress;
+          this.summaryCompleted = summary.completed;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {}
     });
   }
 
@@ -308,10 +333,11 @@ export class Tasks implements OnInit {
     }, 350);
   }
 
-  switchView(view: 'both' | 'table' | 'board') {
+  switchView(view: 'table' | 'board') {
+    if (this.activeView === view) return;
     this.activeView = view;
-    this.cdr.markForCheck();
-    this.cdr.detectChanges();
+    this.page = 1;
+    this.loadTasks();
   }
 
   // Checkbox selection

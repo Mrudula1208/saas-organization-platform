@@ -133,12 +133,13 @@ export function openBlobInNewTab(blob: Blob, mimeType = 'application/pdf'): void
 /**
  * Safely parses any UTC date string from API/database and converts it to a local JavaScript Date object.
  * Fixes the issue where UTC dates without a trailing 'Z' are mistakenly parsed as local time.
+ * Rejects uninitialized C# DateTime.MinValue ("0001-01-01T00:00:00") and dates before 1970 as null.
  */
 export function parseUtcDate(dateStr?: string | Date | null): Date | null {
   if (!dateStr) return null;
-  if (dateStr instanceof Date) return isNaN(dateStr.getTime()) ? null : dateStr;
+  if (dateStr instanceof Date) return isNaN(dateStr.getTime()) || dateStr.getFullYear() <= 1 ? null : dateStr;
   let str = String(dateStr).trim();
-  if (!str) return null;
+  if (!str || str.startsWith('0001-') || str.startsWith('0001/') || str.startsWith('0001')) return null;
   if (str.includes(' ') && !str.includes('T')) {
     str = str.replace(' ', 'T');
   }
@@ -147,16 +148,37 @@ export function parseUtcDate(dateStr?: string | Date | null): Date | null {
     str = `${str}Z`;
   }
   const d = new Date(str);
-  return isNaN(d.getTime()) ? null : d;
+  if (isNaN(d.getTime()) || d.getFullYear() <= 1) {
+    return null;
+  }
+  return d;
+}
+
+/**
+ * Returns true if a date string or Date is initialized and valid.
+ */
+export function isDateSet(dateStr?: string | Date | null): boolean {
+  return parseUtcDate(dateStr) !== null;
+}
+
+/**
+ * Clean, standard date display across tables, cards and metrics:
+ * Valid date: "Sep 24, 2026"
+ * Missing/uninitialized date: "Not set"
+ */
+export function formatDisplayDate(dateStr?: string | Date | null): string {
+  const d = parseUtcDate(dateStr);
+  if (!d) return 'Not set';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /**
  * Formats a UTC date string into the user's real local browser date & time:
- * Example: "2026-09-30 09:35:18 AM"
+ * Example: "2026-09-30 09:35:18 AM", or "Not set" if missing.
  */
 export function formatLocalDateTime(dateStr?: string | Date | null, includeSeconds = true): string {
   const d = parseUtcDate(dateStr);
-  if (!d) return '—';
+  if (!d) return 'Not set';
 
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -177,20 +199,20 @@ export function formatLocalDateTime(dateStr?: string | Date | null, includeSecon
 }
 
 /**
- * Formats a UTC date into clean local readable date: "30 Sep 2026"
+ * Formats a UTC date into clean local readable date: "30 Sep 2026", or "Not set" if missing.
  */
 export function formatLocalDate(dateStr?: string | Date | null): string {
   const d = parseUtcDate(dateStr);
-  if (!d) return '—';
+  if (!d) return 'Not set';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /**
- * Formats a UTC date into clean local date + time: "30 Sep 2026, 09:35 AM"
+ * Formats a UTC date into clean local date + time: "30 Sep 2026, 09:35 AM", or "Not set" if missing.
  */
 export function formatLocalDateWithTime(dateStr?: string | Date | null): string {
   const d = parseUtcDate(dateStr);
-  if (!d) return '—';
+  if (!d) return 'Not set';
   const datePart = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   let hours = d.getHours();
   const minutes = String(d.getMinutes()).padStart(2, '0');
@@ -202,26 +224,55 @@ export function formatLocalDateWithTime(dateStr?: string | Date | null): string 
 }
 
 /**
- * Formats a UTC date string into a real-time relative string ("Just now", "2m ago", "1h ago", "3d ago"):
+ * Formats a UTC date string into an accurate real-time relative string:
+ * - If missing or uninitialized, returns "Not set"
+ * - Events under 1 minute (or slight clock skew) return "just now"
+ * - Events under 1 hour return "Xm ago"
+ * - Events under 24 hours return "Xh ago"
+ * - Older events return "Xd ago" or "X months ago"
  */
 export function formatRelativeTime(dateStr?: string | Date | null): string {
+  if (!dateStr) return 'Not set';
   const d = parseUtcDate(dateStr);
-  if (!d) return 'Just now';
+  if (!d) return 'Not set';
 
   const diffMs = Date.now() - d.getTime();
-  // Any event within 45 seconds (or slightly ahead due to server clock skew up to 2 mins)
-  if (diffMs < 45000) return 'Just now';
+
+  // If the event happened in the future (server clock drift) or within 60 seconds, return "just now"
+  if (diffMs < 60000) {
+    return 'just now';
+  }
 
   const diffSecs = Math.floor(diffMs / 1000);
   const diffMins = Math.floor(diffSecs / 60);
-  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffMins < 60) {
+    return `${diffMins}m ago`;
+  }
 
   const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffHours < 24) {
+    return `${diffHours}h ago`;
+  }
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}d ago`;
+  if (diffDays < 30) {
+    return `${diffDays}d ago`;
+  }
 
   const diffMonths = Math.floor(diffDays / 30);
   return `${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+}
+
+/**
+ * Resolves the subscription plan name for a tenant from explicit name or plan ID.
+ */
+export function resolveTenantPlan(tenant: any): string {
+  if (tenant?.plan && typeof tenant.plan === 'string' && tenant.plan.trim() !== '') {
+    return tenant.plan;
+  }
+  const planId = (tenant?.subscriptionPlanId || tenant?.SubscriptionPlanId || '').toString().toLowerCase();
+  if (planId.includes('eeee1111') || planId.includes('enterprise')) return 'Enterprise';
+  if (planId.includes('cccc1111') || planId.includes('pro')) return 'Pro';
+  return 'Basic';
+  
 }

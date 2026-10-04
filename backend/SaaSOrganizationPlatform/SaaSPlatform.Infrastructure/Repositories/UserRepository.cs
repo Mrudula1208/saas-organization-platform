@@ -126,9 +126,16 @@ namespace SaaSPlatform.Infrastructure.Repositories
             if (existingUser == null)
                 return false;
             
-            if (!ReferenceEquals(existingUser, user))
+            existingUser.FullName = user.FullName;
+            existingUser.Email = user.Email;
+            existingUser.Role = user.Role;
+            if (user.TenantId != Guid.Empty)
             {
-                _context.Entry(existingUser).CurrentValues.SetValues(user);
+                existingUser.TenantId = user.TenantId;
+            }
+            if (user.ProfileImageUrl != null)
+            {
+                existingUser.ProfileImageUrl = user.ProfileImageUrl;
             }
 
             await _context.SaveChangesAsync();

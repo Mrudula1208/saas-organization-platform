@@ -36,15 +36,6 @@ export class Billing implements OnInit {
   upgradeSuccessMessage = '';
   upgradeErrorMessage = '';
 
-  // Update Card Modal State
-  isUpdateCardModalOpen = false;
-  cardForm = {
-    cardholderName: '',
-    cardNumber: '•••• •••• •••• 4242',
-    expiry: '12/28',
-    cvv: '•••'
-  };
-
   constructor(
     private billingService: BillingService,
     private planService: SubscriptionPlanService,
@@ -180,19 +171,6 @@ export class Billing implements OnInit {
           );
         },
       });
-  }
-
-  updatePaymentMethod() {
-    this.isUpdateCardModalOpen = true;
-  }
-
-  closeUpdateCardModal() {
-    this.isUpdateCardModalOpen = false;
-  }
-
-  saveCard() {
-    this.isUpdateCardModalOpen = false;
-    this.upgradeSuccessMessage = 'Payment method details updated successfully.';
   }
 
   downloadInvoice(inv: PaymentRecord) {

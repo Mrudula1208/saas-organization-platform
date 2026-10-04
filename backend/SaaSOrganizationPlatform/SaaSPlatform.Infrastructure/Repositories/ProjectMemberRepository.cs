@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SaaSPlatform.Application.Interfaces;
 using SaaSPlatform.Domain.Entities;
 using SaaSPlatform.Infrastructure.Data;
@@ -23,8 +23,39 @@ namespace SaaSPlatform.Infrastructure.Repositories
                 .AsNoTracking()
                 .Include(pm => pm.User)
                 .Include(pm => pm.Project)
-                .Where(pm => pm.ProjectId == projectId && pm.Project.TenantId == tenantId)
+                .Where(pm => pm.ProjectId == projectId && pm.Project.TenantId == tenantId && !pm.Project.IsDeleted)
                 .OrderBy(pm => pm.User.FullName)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<ProjectMember>> GetAllMembersByTenantAsync(Guid tenantId)
+        {
+            return await _context.ProjectMembers
+                .AsNoTracking()
+                .Include(pm => pm.User)
+                .Include(pm => pm.Project)
+                .Where(pm => pm.Project.TenantId == tenantId && !pm.Project.IsDeleted)
+                .OrderBy(pm => pm.Project.Name)
+                .ThenBy(pm => pm.User.FullName)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<ProjectMember>> GetMembersForMemberProjectsAsync(Guid tenantId, Guid userId)
+        {
+            var memberProjectIds = _context.Projects
+                .Where(p => p.TenantId == tenantId && !p.IsDeleted &&
+                    (p.OwnerId == userId ||
+                     _context.ProjectMembers.Any(pm => pm.ProjectId == p.Id && pm.UserId == userId) ||
+                     p.Tasks.Any(t => t.AssignedUserId == userId && !t.IsDeleted)))
+                .Select(p => p.Id);
+
+            return await _context.ProjectMembers
+                .AsNoTracking()
+                .Include(pm => pm.User)
+                .Include(pm => pm.Project)
+                .Where(pm => pm.Project.TenantId == tenantId && !pm.Project.IsDeleted && memberProjectIds.Contains(pm.ProjectId))
+                .OrderBy(pm => pm.Project.Name)
+                .ThenBy(pm => pm.User.FullName)
                 .ToListAsync();
         }
 

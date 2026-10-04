@@ -33,8 +33,8 @@
       <!-- View Toggle Buttons (Table View / Kanban Board View) -->
       <button
         class="btn-view-toggle"
-        [class.active]="activeView === 'both' || activeView === 'table'"
-        (click)="switchView(activeView === 'table' ? 'both' : 'table')"
+        [class.active]="activeView === 'table'"
+        (click)="switchView('table')"
         type="button"
         title="Show Table View"
       >
@@ -44,8 +44,8 @@
 
       <button
         class="btn-view-toggle"
-        [class.active]="activeView === 'both' || activeView === 'board'"
-        (click)="switchView(activeView === 'board' ? 'both' : 'board')"
+        [class.active]="activeView === 'board'"
+        (click)="switchView('board')"
         type="button"
         title="Show Kanban Board View"
       >
@@ -151,8 +151,8 @@
     </div>
   }
 
-  <!-- SECTION 1: TASK MANAGEMENT TABLE VIEW (Matches Image 2) -->
-  @if (activeView === 'both' || activeView === 'table') {
+  <!-- SECTION 1: TASK MANAGEMENT TABLE VIEW -->
+  @if (activeView === 'table') {
     <div class="section-card table-section">
       <div class="section-header">
         <div>
@@ -161,9 +161,9 @@
         </div>
 
         <div class="status-count-pills">
-          <span class="metric-chip cyan">Total: <strong>{{ filteredTasks.length }}</strong></span>
-          <span class="metric-chip amber">In Progress: <strong>{{ inProgressTasks.length }}</strong></span>
-          <span class="metric-chip green">Completed: <strong>{{ completedTasks.length }}</strong></span>
+          <span class="metric-chip cyan">Total: <strong>{{ filterScope === 'my' ? filteredTasks.length : (summaryTotal || totalCount) }}</strong></span>
+          <span class="metric-chip amber">In Progress: <strong>{{ filterScope === 'my' ? inProgressTasks.length : summaryInProgress }}</strong></span>
+          <span class="metric-chip green">Completed: <strong>{{ filterScope === 'my' ? completedTasks.length : summaryCompleted }}</strong></span>
         </div>
       </div>
 
@@ -345,8 +345,8 @@
     </div>
   }
 
-  <!-- SECTION 2: KANBAN BOARD VIEW (Matches Image 2 Bottom Half) -->
-  @if (activeView === 'both' || activeView === 'board') {
+  <!-- SECTION 2: KANBAN BOARD VIEW -->
+  @if (activeView === 'board') {
     <div class="section-card kanban-section">
       <div class="section-header">
         <div style="display: flex; align-items: center; gap: 0.5rem;">

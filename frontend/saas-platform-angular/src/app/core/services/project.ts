@@ -151,6 +151,16 @@ export class ProjectService {
     );
   }
 
+  getTaskSummary(projectId = ''): Observable<{ total: number; todo: number; inProgress: number; completed: number }> {
+    let params = new HttpParams();
+    if (projectId) params = params.set('projectId', projectId);
+
+    return this.http.get<{ total: number; todo: number; inProgress: number; completed: number }>(
+      `${this.tasksApiUrl}/summary`,
+      { headers: this.getHeaders(), params }
+    );
+  }
+
   createTask(task: any): Observable<TaskItem> {
     const payload = {
       name: task.name || task.title,
@@ -196,6 +206,13 @@ export class ProjectService {
   }
 
   /* Project Members API wrappers */
+  getAllProjectMembers(projectId?: string): Observable<ProjectMember[]> {
+    const params = projectId ? `?projectId=${projectId}` : '';
+    return this.http.get<ProjectMember[]>(`${this.projectMembersApiUrl}${params}`, {
+      headers: this.getHeaders()
+    });
+  }
+
   getProjectMembers(projectId: string): Observable<ProjectMember[]> {
     return this.http.get<ProjectMember[]>(`${this.projectMembersApiUrl}/project/${projectId}`, {
       headers: this.getHeaders()

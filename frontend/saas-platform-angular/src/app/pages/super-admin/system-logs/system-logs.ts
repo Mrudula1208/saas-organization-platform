@@ -196,7 +196,7 @@ export class SystemLogs implements OnInit {
     if (current && current.fullName) {
       return current.fullName;
     }
-    return 'JD Dewhiffov';
+    return 'Platform System';
   }
 
   getTenantDisplay(log: SystemLog): string {

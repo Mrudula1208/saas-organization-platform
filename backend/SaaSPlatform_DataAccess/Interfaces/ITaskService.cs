@@ -11,6 +11,9 @@ namespace SaaSPlatform.Application.Interfaces
     {
         // One page of the tenant task list. Filtering and paging happen in the database.
         Task<PagedResult<TaskItem>> GetTasksPage(Guid tenantId, Guid? projectId = null, string? status = null, string? search = null, int page = 1, int pageSize = 20);
+        Task<PagedResult<TaskItem>> GetTasksPage(Guid tenantId, Guid? projectId, string? status, string? search, int page, int pageSize, Guid? assignedUserId, Guid? memberUserId);
+        Task<TaskSummaryDto> GetTaskSummaryAsync(Guid tenantId, Guid? projectId = null);
+        Task<TaskSummaryDto> GetTaskSummaryAsync(Guid tenantId, Guid? projectId, Guid? memberUserId, Guid? assignedUserId = null);
         Task<TaskItem?> GetByIdAsync(Guid id);
         Task<TaskItem> CreateAsync(CreateTaskDto dto);
         Task UpdateAsync(Guid id, UpdateTaskDto dto);

@@ -10,7 +10,7 @@ namespace SaaSPlatform.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [Authorize(Roles = "SuperAdmin,TenantAdmin")]
     public class SystemLogController : ControllerBase
     {
         private readonly ISystemLogRepository _systemLogRepository;

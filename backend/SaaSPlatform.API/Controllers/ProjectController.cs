@@ -37,7 +37,13 @@ namespace SaaSPlatform.API.Controllers
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 200);
 
-            var projects = await _projectService.GetProjectsPage(tenantId.Value, search, status, priority, page, pageSize);
+            var isRestricted = string.Equals(User.GetRole(), "Member", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            var memberUserId = isRestricted ? User.GetUserId() : null;
+
+            var projects = memberUserId.HasValue
+                ? await _projectService.GetProjectsPage(tenantId.Value, search, status, priority, page, pageSize, memberUserId)
+                : await _projectService.GetProjectsPage(tenantId.Value, search, status, priority, page, pageSize);
             return Ok(projects);
         }
 
@@ -55,6 +61,21 @@ namespace SaaSPlatform.API.Controllers
                     return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this project." });
 
                 return NotFound(new { success = false, message = "Project not found." });
+            }
+
+            var isRestricted = string.Equals(User.GetRole(), "Member", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            if (isRestricted)
+            {
+                var userId = User.GetUserId();
+                if (userId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(id, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to this project." });
+                    }
+                }
             }
 
             return Ok(project);
@@ -102,6 +123,20 @@ namespace SaaSPlatform.API.Controllers
         {
             var tenantId = User.GetTenantId();
             if (tenantId == null) return Unauthorized();
+
+            var isManager = string.Equals(User.GetRole(), "Manager", StringComparison.OrdinalIgnoreCase);
+            if (isManager)
+            {
+                var userId = User.GetUserId();
+                if (userId.HasValue)
+                {
+                    var isAssigned = await _projectService.IsUserAssignedToProjectAsync(id, userId.Value);
+                    if (!isAssigned)
+                    {
+                        return StatusCode(StatusCodes.Status403Forbidden, new { success = false, message = "You do not have access to manage this project." });
+                    }
+                }
+            }
 
             try
             {

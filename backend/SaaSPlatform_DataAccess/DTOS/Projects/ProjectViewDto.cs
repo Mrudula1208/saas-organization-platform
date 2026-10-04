@@ -15,8 +15,8 @@ namespace SaaSPlatform.Application.DTOS.Projects
         public string Status { get; set; } = "Pending";
         public string Priority { get; set; } = "Medium";
 
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
 
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; }

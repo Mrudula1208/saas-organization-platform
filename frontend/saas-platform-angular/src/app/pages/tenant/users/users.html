@@ -6,29 +6,10 @@
     <span class="breadcrumb-path">User Directory & Permissions</span>
   </div>
 
-  <!-- Top Controls & Active Users Row -->
+  <!-- Top Controls Row -->
   <div class="top-controls-card">
-    <!-- Left: Most Active Users Avatar Strip -->
-    <div class="active-users-block">
-      <span class="active-users-title">Most Active Users</span>
-      <div class="active-users-stack">
-        @for (u of mostActiveUsers; track u.id) {
-        <div class="active-avatar" [style.background]="getUserAvatarColor(u.fullName)"
-          [title]="u.fullName + ' (' + u.role + ')'" (click)="openViewModal(u)">
-          {{ getUserInitials(u.fullName) }}
-        </div>
-        } @empty {
-        <div class="active-avatar" style="background: #3B82F6;">JD</div>
-        <div class="active-avatar" style="background: #2563EB;">RP</div>
-        <div class="active-avatar" style="background: #10B981;">SM</div>
-        <div class="active-avatar" style="background: #F59E0B;">AK</div>
-        <div class="active-avatar" style="background: #8B5CF6;">TL</div>
-        }
-      </div>
-    </div>
-
-    <!-- Center/Right: Search, Filter by Role, and Add User Button -->
-    <div class="filters-and-action-block">
+    <!-- Search, Filter by Role, and Add User Button -->
+    <div class="filters-and-action-block" style="width: 100%;">
       <!-- Search Users Input with Shortcut -->
       <div class="search-input-wrapper">
         <span class="material-symbols-outlined search-icon">search</span>
@@ -156,6 +137,12 @@
                   <span class="material-symbols-outlined action-svg">edit</span>
                 </button>
 
+                <!-- 2b. Manage Role -->
+                <button class="btn-action-icon" title="Manage Role" (click)="openRoleModal(user, $event)" type="button">
+                  <span class="material-symbols-outlined action-svg">badge</span>
+                </button>
+
+                @if (!isSelf(user.id)) {
                 <!-- 3. Block / Suspend Toggle -->
                 <button class="btn-action-icon block" [class.blocked]="!user.isActive"
                   [title]="user.isActive ? 'Suspend User' : 'Activate User'" (click)="toggleUserStatus(user, $event)"
@@ -170,6 +157,7 @@
                   type="button">
                   <span class="material-symbols-outlined action-svg">delete</span>
                 </button>
+                }
                 }
 
                 <!-- 5. More Options -->
@@ -186,16 +174,22 @@
                       <span>View Profile</span>
                     </button>
                     @if (canManageUsers) {
-                    <button class="more-dropdown-item" (click)="openEditModal(user, $event)" type="button">
+                    <button class="more-dropdown-item" (click)="openRoleModal(user, $event)" type="button">
                       <span class="material-symbols-outlined item-icon">badge</span>
                       <span>Change Role</span>
                     </button>
+                    <button class="more-dropdown-item" (click)="openEditModal(user, $event)" type="button">
+                      <span class="material-symbols-outlined item-icon">edit</span>
+                      <span>Edit User</span>
+                    </button>
+                    @if (!isSelf(user.id)) {
                     <button class="more-dropdown-item" (click)="toggleUserStatus(user, $event)" type="button">
                       <span class="material-symbols-outlined item-icon">
                         {{ user.isActive ? 'pause_circle' : 'play_circle' }}
                       </span>
                       <span>{{ user.isActive ? 'Deactivate' : 'Activate' }}</span>
                     </button>
+                    }
                     }
                   </div>
                   }
@@ -305,25 +299,14 @@
           </div>
         </div>
 
-        <!-- Role & Type Row -->
-        <div class="modal-grid-2">
-          <div class="modal-form-group">
-            <label class="modal-label" for="add-user-role">Role</label>
-            <select id="add-user-role" class="modal-select" [(ngModel)]="newUser.role" name="role">
-              <option value="Admin">Admin</option>
-              <option value="Manager">Manager</option>
-              <option value="Member">Member</option>
-              <option value="Guest">Guest</option>
-            </select>
-          </div>
-
-          <div class="modal-form-group">
-            <label class="modal-label" for="add-user-guest">Access Type</label>
-            <select id="add-user-guest" class="modal-select" [(ngModel)]="newUser.guestType" name="guestType">
-              <option value="Member">Standard Member</option>
-              <option value="Guest">External Guest</option>
-            </select>
-          </div>
+        <!-- Role Row -->
+        <div class="modal-form-group">
+          <label class="modal-label" for="add-user-role">Role</label>
+          <select id="add-user-role" class="modal-select" [(ngModel)]="newUser.role" name="role">
+            <option value="TenantAdmin">Admin (TenantAdmin)</option>
+            <option value="Manager">Manager</option>
+            <option value="Member">Member</option>
+          </select>
         </div>
 
         <!-- Avatar Placeholder (Matches Image 3) -->
@@ -380,19 +363,25 @@
         <div class="modal-grid-2">
           <div class="modal-form-group">
             <label class="modal-label" for="edit-user-role">Role</label>
-            <select id="edit-user-role" class="modal-select" [(ngModel)]="editUserForm.role" name="editRole">
-              <option value="Admin">Admin</option>
+            <select id="edit-user-role" class="modal-select" [(ngModel)]="editUserForm.role" name="editRole" [disabled]="isSelf(editUserForm.id)">
+              <option value="TenantAdmin">Admin (TenantAdmin)</option>
+              <option value="Manager">Manager</option>
               <option value="Member">Member</option>
-              <option value="Guest">Guest</option>
             </select>
+            @if (isSelf(editUserForm.id)) {
+              <span class="field-hint" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem;">Cannot change own role</span>
+            }
           </div>
 
           <div class="modal-form-group">
             <label class="modal-label" for="edit-user-status">Account Status</label>
-            <select id="edit-user-status" class="modal-select" [(ngModel)]="editUserForm.isActive" name="editIsActive">
+            <select id="edit-user-status" class="modal-select" [(ngModel)]="editUserForm.isActive" name="editIsActive" [disabled]="isSelf(editUserForm.id)">
               <option [ngValue]="true">Active</option>
               <option [ngValue]="false">Suspended / Inactive</option>
             </select>
+            @if (isSelf(editUserForm.id)) {
+              <span class="field-hint" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem;">Cannot deactivate own account</span>
+            }
           </div>
         </div>
 
@@ -488,6 +477,121 @@
         </button>
         <button type="button" class="btn-modal-danger" [disabled]="deleteLoading" (click)="confirmDeleteUser()">
           {{ deleteLoading ? 'Removing...' : 'Remove User' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Modal 5: Manage User Role -->
+  @if (isRoleModalOpen && roleTargetUser) {
+  <div class="modal-backdrop" (click)="closeRoleModal()">
+    <div class="modal-card role-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.65rem;">
+          <span class="material-symbols-outlined" style="color: var(--primary-color, #06B6D4); font-size: 1.5rem;">badge</span>
+          <h3 class="modal-title">Manage User Role</h3>
+        </div>
+        <button class="modal-close-btn" (click)="closeRoleModal()" type="button">&times;</button>
+      </div>
+
+      <!-- User Preview Badge Card -->
+      <div class="role-user-summary">
+        <div class="user-avatar-badge" [style.background]="getUserAvatarColor(roleTargetUser.fullName)">
+          {{ getUserInitials(roleTargetUser.fullName) }}
+        </div>
+        <div style="flex: 1; min-width: 0;">
+          <div class="role-user-name">{{ roleTargetUser.fullName }}</div>
+          <div class="role-user-email">{{ roleTargetUser.email }}</div>
+        </div>
+        <div>
+          <span class="role-badge {{ getRoleBadgeClass(roleTargetUser.role) }}">
+            Current: {{ getRoleDisplayName(roleTargetUser.role) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Success Alert Banner -->
+      @if (roleSuccessMessage) {
+      <div class="modal-alert-success animate-fade" style="margin-top: 1rem;">
+        <span class="material-symbols-outlined alert-icon" style="color: #10B981;">check_circle</span>
+        <span>{{ roleSuccessMessage }}</span>
+      </div>
+      }
+
+      <!-- Error Alert Banner -->
+      @if (roleErrorMessage) {
+      <div class="modal-alert-error animate-fade" style="margin-top: 1rem;">
+        <span class="material-symbols-outlined alert-icon">error</span>
+        <span>{{ roleErrorMessage }}</span>
+      </div>
+      }
+
+      <!-- Self Protection Notice -->
+      @if (isSelf(roleTargetUser.id)) {
+      <div class="role-self-warning">
+        <span class="material-symbols-outlined warning-icon">security</span>
+        <div>
+          <strong>Self-Protection Rule Active</strong>
+          <p>Administrators cannot alter their own active role or downgrade their organization administrative privileges.</p>
+        </div>
+      </div>
+      } @else {
+      <!-- Role Selection Form -->
+      <div class="role-form-block" style="margin-top: 1.25rem;">
+        <label class="modal-label" for="manage-role-select">Select New Role</label>
+        <div class="custom-select-wrapper" style="width: 100%;">
+          <select id="manage-role-select" class="modal-select" [(ngModel)]="selectedNewRole" [disabled]="roleLoading || showRoleConfirm">
+            @for (roleOption of availableRoles; track roleOption) {
+              <option [value]="roleOption">{{ getRoleDisplayName(roleOption) }} ({{ roleOption }})</option>
+            }
+          </select>
+        </div>
+
+        <!-- Role Description Card -->
+        <div class="role-description-card animate-fade">
+          <div class="desc-header">
+            <span class="material-symbols-outlined desc-icon">info</span>
+            <strong>Role Permissions</strong>
+          </div>
+          <p class="desc-text">{{ getRoleDescription(selectedNewRole) }}</p>
+        </div>
+
+        <!-- Confirmation Prompt -->
+        @if (showRoleConfirm) {
+        <div class="role-confirm-card animate-fade">
+          <div class="confirm-header">
+            <span class="material-symbols-outlined confirm-icon">warning</span>
+            <strong>Confirm Role Assignment</strong>
+          </div>
+          <p class="confirm-text">
+            Are you sure you want to change <strong>{{ roleTargetUser.fullName }}</strong>'s role from
+            <span class="role-badge {{ getRoleBadgeClass(roleTargetUser.role) }}">{{ getRoleDisplayName(roleTargetUser.role) }}</span> to
+            <span class="role-badge {{ getRoleBadgeClass(selectedNewRole) }}">{{ getRoleDisplayName(selectedNewRole) }}</span>?
+          </p>
+          <div class="confirm-actions-row">
+            <button type="button" class="btn-modal-submit cyan" (click)="confirmRoleChange()" [disabled]="roleLoading">
+              {{ roleLoading ? 'Updating Role...' : 'Yes, Confirm Change' }}
+            </button>
+            <button type="button" class="btn-modal-cancel" (click)="cancelRoleConfirm()" [disabled]="roleLoading">
+              Cancel
+            </button>
+          </div>
+        </div>
+        }
+      </div>
+      }
+
+      <!-- Modal Footer Actions -->
+      <div class="modal-actions-footer" style="margin-top: 1.5rem;">
+        @if (!showRoleConfirm && !isSelf(roleTargetUser.id)) {
+        <button type="button" class="btn-modal-submit cyan" (click)="requestRoleChange()"
+          [disabled]="roleLoading || selectedNewRole === roleTargetUser.role">
+          Change Role
+        </button>
+        }
+        <button type="button" class="btn-modal-cancel" (click)="closeRoleModal()" [disabled]="roleLoading">
+          {{ roleSuccessMessage ? 'Done' : 'Close' }}
         </button>
       </div>
     </div>

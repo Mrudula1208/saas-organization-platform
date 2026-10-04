@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ProjectService } from '../../../core/services/project';
 import { UserService } from '../../../core/services/user';
 import { Auth } from '../../../core/services/auth';
@@ -9,6 +9,7 @@ import { BillingService } from '../../../core/services/billing';
 import { CurrentPlan } from '../../../models/payment.model';
 import { Project, ProjectMember, UpdateProjectPayload } from '../../../models/project.model';
 import { User } from '../../../models/user.model';
+import { formatDisplayDate } from '../../../core/helpers';
 
 @Component({
   selector: 'app-projects',
@@ -18,6 +19,7 @@ import { User } from '../../../models/user.model';
   styleUrl: './projects.css',
 })
 export class Projects implements OnInit {
+  formatDisplayDate = formatDisplayDate;
   filteredProjects: Project[] = [];
 
   isLoading = false;
@@ -33,11 +35,6 @@ export class Projects implements OnInit {
   pageSize = 7;
   totalCount = 0;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
-
-  // Visual analytics metrics
-  overallProgress = 78;
-  overallProgressDashOffset = 55.3;
-  readonly circleCircumference = 2 * Math.PI * 34; // ~213.63
 
   // Selection
   selectAll = false;
@@ -96,6 +93,7 @@ export class Projects implements OnInit {
     private billingService: BillingService,
     private auth: Auth,
     private router: Router,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -103,6 +101,15 @@ export class Projects implements OnInit {
     this.loadCurrentPlan();
     this.loadTenantUsers();
     this.loadProjects();
+
+    const action = this.route.snapshot.queryParamMap.get('action');
+    if (action === 'new') {
+      setTimeout(() => {
+        if (this.canCreateProject) {
+          this.openCreateModal();
+        }
+      }, 200);
+    }
   }
 
   get canCreateProject(): boolean {
@@ -220,7 +227,6 @@ export class Projects implements OnInit {
         }
         this.filteredProjects = res.data;
         this.totalCount = res.totalCount;
-        this.updateOverallProgress();
         this.isLoading = false;
         this.selectAll = false;
         this.selectedProjectIds.clear();
@@ -234,17 +240,6 @@ export class Projects implements OnInit {
         this.cdr.detectChanges();
       }
     });
-  }
-
-  updateOverallProgress() {
-    if (this.filteredProjects.length > 0) {
-      const sum = this.filteredProjects.reduce((acc, p) => acc + (p.progress || 0), 0);
-      const avg = Math.round(sum / this.filteredProjects.length);
-      this.overallProgress = avg > 0 ? avg : 78;
-    } else {
-      this.overallProgress = 78;
-    }
-    this.overallProgressDashOffset = this.circleCircumference * (1 - this.overallProgress / 100);
   }
 
   onSearch() {
@@ -497,7 +492,6 @@ export class Projects implements OnInit {
     this.projectService.updateProject(project.id, payload).subscribe({
       next: () => {
         project.status = newStatus;
-        this.updateOverallProgress();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       }

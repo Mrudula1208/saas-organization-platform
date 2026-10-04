@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SaaSPlatform.Application.DTOS.Users
 {
@@ -13,6 +13,8 @@ namespace SaaSPlatform.Application.DTOS.Users
 
         [Required(ErrorMessage = "Role is required.")]
         public string Role { get; set; } = "Member";
+
+        public Guid? TenantId { get; set; }
 
         public string? ProfileImageUrl { get; set; }
 

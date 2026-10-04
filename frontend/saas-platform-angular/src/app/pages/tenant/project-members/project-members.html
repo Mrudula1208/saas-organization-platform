@@ -9,6 +9,7 @@
   <!-- Feedback Alerts -->
   @if (successMessage) {
     <div class="alert-banner alert-success">
+      
       <span class="material-symbols-outlined">check_circle</span>
       <span>{{ successMessage }}</span>
     </div>
@@ -20,12 +21,12 @@
     </div>
   }
 
-  <!-- KPI Row: 4 Metric Cards -->
-  <div class="kpi-grid-row">
+  <!-- KPI Row: 2 Key Metric Cards -->
+  <div class="kpi-grid-row" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
     <!-- Card 1: Total Project Members -->
     <div class="kpi-metric-card">
       <div class="kpi-card-header">
-        <span class="kpi-card-label">Total Assigned Members</span>
+        <span class="kpi-card-label">Total Assignments</span>
         <span class="kpi-icon-badge cyan">
           <span class="material-symbols-outlined">group</span>
         </span>
@@ -49,36 +50,6 @@
       <div class="kpi-trend-pill positive">
         <span class="trend-arrow">↗</span>
         <span>Staffed workspaces</span>
-      </div>
-    </div>
-
-    <!-- Card 3: Project Managers -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Project Managers</span>
-        <span class="kpi-icon-badge purple">
-          <span class="material-symbols-outlined">manage_accounts</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ managerCount }}</div>
-      <div class="kpi-trend-pill neutral">
-        <span class="trend-bullet">●</span>
-        <span>Delivery leads</span>
-      </div>
-    </div>
-
-    <!-- Card 4: Contributors -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Contributors & Engineers</span>
-        <span class="kpi-icon-badge green">
-          <span class="material-symbols-outlined">engineering</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ contributorCount }}</div>
-      <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>Sprint executors</span>
       </div>
     </div>
   </div>

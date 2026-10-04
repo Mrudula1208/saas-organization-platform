@@ -21,10 +21,21 @@ namespace SaaSPlatform.Infrastructure.Repositories
             }
 
             // Paged, filtered project list for one tenant. Filtering and paging happen in the database.
-            public async Task<PagedResult<Project>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize)
+            public Task<PagedResult<Project>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize)
+                => GetProjectsPage(tenantId, search, status, priority, page, pageSize, null);
+
+            public async Task<PagedResult<Project>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize, Guid? memberUserId)
             {
                 var query = _context.Projects.AsNoTracking()
                     .Where(p => p.TenantId == tenantId && !p.IsDeleted);
+
+                if (memberUserId.HasValue)
+                {
+                    var uid = memberUserId.Value;
+                    query = query.Where(p => p.OwnerId == uid
+                        || _context.ProjectMembers.Any(pm => pm.ProjectId == p.Id && pm.UserId == uid)
+                        || p.Tasks.Any(t => t.AssignedUserId == uid && !t.IsDeleted));
+                }
 
                 if (!string.IsNullOrEmpty(search))
                 {
@@ -67,10 +78,21 @@ namespace SaaSPlatform.Infrastructure.Repositories
                 };
             }
 
-            public async Task<PagedResult<ProjectViewDto>> GetProjectViewsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize)
+            public Task<PagedResult<ProjectViewDto>> GetProjectViewsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize)
+                => GetProjectViewsPage(tenantId, search, status, priority, page, pageSize, null);
+
+            public async Task<PagedResult<ProjectViewDto>> GetProjectViewsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize, Guid? memberUserId)
             {
                 var query = _context.Projects.AsNoTracking()
                     .Where(p => p.TenantId == tenantId && !p.IsDeleted);
+
+                if (memberUserId.HasValue)
+                {
+                    var uid = memberUserId.Value;
+                    query = query.Where(p => p.OwnerId == uid
+                        || _context.ProjectMembers.Any(pm => pm.ProjectId == p.Id && pm.UserId == uid)
+                        || p.Tasks.Any(t => t.AssignedUserId == uid && !t.IsDeleted));
+                }
 
                 if (!string.IsNullOrEmpty(search))
                 {
@@ -215,6 +237,15 @@ namespace SaaSPlatform.Infrastructure.Repositories
                 return await _context.Projects
                     .AsNoTracking()
                     .CountAsync(p => p.TenantId == tenantId && !p.IsDeleted);
+            }
+
+            public async Task<bool> IsUserAssignedToProjectAsync(Guid projectId, Guid userId)
+            {
+                return await _context.Projects.AsNoTracking()
+                    .Where(p => p.Id == projectId && !p.IsDeleted)
+                    .AnyAsync(p => p.OwnerId == userId
+                        || _context.ProjectMembers.Any(pm => pm.ProjectId == p.Id && pm.UserId == userId)
+                        || p.Tasks.Any(t => t.AssignedUserId == userId && !t.IsDeleted));
             }
         }
     }

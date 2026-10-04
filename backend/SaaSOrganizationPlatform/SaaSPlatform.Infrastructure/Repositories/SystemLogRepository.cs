@@ -75,13 +75,26 @@ namespace SaaSPlatform.Infrastructure.Repositories
 
             var totalCount = await query.CountAsync();
 
-            var logs = await query
-                // Newest first; Id breaks ties so pages never skip or repeat a row.
-                .OrderByDescending(l => l.CreatedAt)
-                .ThenBy(l => l.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+            List<SystemLog> logs;
+            if (string.IsNullOrEmpty(actionType) && string.IsNullOrEmpty(search) && !startDate.HasValue && !endDate.HasValue && !tenantId.HasValue)
+            {
+                // Unfiltered fast-path with inlined TOP/OFFSET to prevent SQL Server parameter-sniffing stall
+                var offset = Math.Max(0, (page - 1) * pageSize);
+                var sql = $"SELECT [Id], [Action], [CreatedAt], [Description], [TenantId], [UserId] FROM [SystemLogs] ORDER BY [CreatedAt] DESC OFFSET {offset} ROWS FETCH NEXT {pageSize} ROWS ONLY";
+                logs = await _context.SystemLogs.FromSqlRaw(sql).AsNoTracking().ToListAsync();
+            }
+            else
+            {
+                var orderedQuery = query.OrderByDescending(l => l.CreatedAt);
+                if (page <= 1)
+                {
+                    logs = await orderedQuery.Take(pageSize).ToListAsync();
+                }
+                else
+                {
+                    logs = await orderedQuery.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+                }
+            }
 
             return new PagedResult<SystemLog>
             {

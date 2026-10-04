@@ -311,5 +311,63 @@ namespace SaaSPlatform.Tests
             Assert.Contains("limit of 3 project(s)", ex.Message);
             _projects.Verify(x => x.AddAsync(It.IsAny<Project>()), Times.Never);
         }
+
+        [Fact]
+        public async Task MapToDto_UninitializedDateTimeMinValue_MapsToNull()
+        {
+            var projectId = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            var project = CreateProject(tenantId);
+            project.Id = projectId;
+            project.StartDate = DateTime.MinValue;
+            project.EndDate = default;
+            _projects.Setup(x => x.GetByIdAsync(projectId)).ReturnsAsync(project);
+
+            var dto = await _service.GetByIdAsync(projectId, tenantId);
+
+            Assert.NotNull(dto);
+            Assert.Null(dto!.StartDate);
+            Assert.Null(dto.EndDate);
+        }
+
+        [Fact]
+        public async Task MapToDto_ValidDateBefore1970_PreservesHistoricalDate()
+        {
+            var projectId = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            var project = CreateProject(tenantId);
+            project.Id = projectId;
+            var historicalStart = new DateTime(1955, 8, 15, 0, 0, 0, DateTimeKind.Utc);
+            var historicalEnd = new DateTime(1968, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+            project.StartDate = historicalStart;
+            project.EndDate = historicalEnd;
+            _projects.Setup(x => x.GetByIdAsync(projectId)).ReturnsAsync(project);
+
+            var dto = await _service.GetByIdAsync(projectId, tenantId);
+
+            Assert.NotNull(dto);
+            Assert.Equal(historicalStart, dto!.StartDate);
+            Assert.Equal(historicalEnd, dto.EndDate);
+        }
+
+        [Fact]
+        public async Task MapToDto_ModernUtcDate_PreservesDate()
+        {
+            var projectId = Guid.NewGuid();
+            var tenantId = Guid.NewGuid();
+            var project = CreateProject(tenantId);
+            project.Id = projectId;
+            var modernStart = new DateTime(2026, 11, 18, 10, 30, 0, DateTimeKind.Utc);
+            var modernEnd = new DateTime(2027, 2, 28, 18, 0, 0, DateTimeKind.Utc);
+            project.StartDate = modernStart;
+            project.EndDate = modernEnd;
+            _projects.Setup(x => x.GetByIdAsync(projectId)).ReturnsAsync(project);
+
+            var dto = await _service.GetByIdAsync(projectId, tenantId);
+
+            Assert.NotNull(dto);
+            Assert.Equal(modernStart, dto!.StartDate);
+            Assert.Equal(modernEnd, dto.EndDate);
+        }
     }
 }

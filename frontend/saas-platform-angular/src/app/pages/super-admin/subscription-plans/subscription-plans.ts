@@ -7,6 +7,7 @@ import { SubscriptionPlanService } from '../../../core/services/subscription-pla
 import { TenantService } from '../../../core/services/tenant';
 import { SubscriptionPlan } from '../../../models/subscription.model';
 import { Tenant } from '../../../models/tenant.model';
+import { resolveTenantPlan } from '../../../core/helpers';
 
 @Component({
   selector: 'app-subscription-plans',
@@ -21,9 +22,7 @@ export class SubscriptionPlans implements OnInit {
   // Dynamic KPI Metrics
   totalPlans = 0;
   activeSubscribers = 0;
-  planConversionRate = 0;
   planRevenue = 0;
-  expiredSubscriptions = 0;
 
   loading = false;
   saving = false;
@@ -61,16 +60,19 @@ export class SubscriptionPlans implements OnInit {
       )
     }).subscribe({
       next: ({ plansRes, tenantsRes }) => {
-        this.plans = plansRes || [];
+        const rawPlans = (plansRes as any)?.data ?? (plansRes as any)?.Data ?? (Array.isArray(plansRes) ? plansRes : []);
+        this.plans = rawPlans;
         this.totalPlans = this.plans.length;
 
-        const tenants: Tenant[] = Array.isArray(tenantsRes?.data) ? tenantsRes.data : [];
+        const rawTenants: any[] = Array.isArray(tenantsRes?.data) ? tenantsRes.data : [];
+        const tenants: Tenant[] = rawTenants.map(t => ({
+          ...t,
+          plan: resolveTenantPlan(t)
+        }));
         const totalTenants = tenantsRes?.totalCount ?? tenants.length;
 
         // 100% Dynamic metrics from real database
         this.activeSubscribers = tenants.filter(t => t.isActive !== false && t.status !== 'Suspended').length;
-        this.expiredSubscriptions = tenants.filter(t => t.isActive === false || t.status === 'Suspended').length;
-        this.planConversionRate = totalTenants > 0 ? Math.round((this.activeSubscribers / totalTenants) * 100) : 0;
 
         // Dynamic revenue
         this.planRevenue = tenants

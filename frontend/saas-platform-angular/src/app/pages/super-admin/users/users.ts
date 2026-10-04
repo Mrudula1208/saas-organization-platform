@@ -52,8 +52,8 @@ export class Users implements OnInit {
 
   loadTenants() {
     this.tenantService.getAll(1, 100).subscribe({
-      next: (res) => {
-        this.tenants = res.data || [];
+      next: (res: any) => {
+        this.tenants = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       },
@@ -83,20 +83,23 @@ export class Users implements OnInit {
     const isActiveParam = this.statusFilter === 'active' ? true : (this.statusFilter === 'suspended' ? false : undefined);
     
     this.userService.getUsers(this.page, this.pageSize, this.searchQuery, this.roleFilter, isActiveParam).subscribe({
-      next: (res) => {
-        if (res.data.length === 0 && this.page > 1) {
-          this.page = Math.max(1, Math.ceil(res.totalCount / this.pageSize));
+      next: (res: any) => {
+        const rawData: User[] = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
+        const total: number = res?.totalCount ?? res?.TotalCount ?? rawData.length;
+
+        if (rawData.length === 0 && this.page > 1) {
+          this.page = Math.max(1, Math.ceil(total / this.pageSize));
           this.loadUsers();
           return;
         }
 
-        let result = res.data || [];
+        let result = rawData;
         if (this.tenantFilter) {
           result = result.filter(u => u.tenantId === this.tenantFilter || (u.tenant && u.tenant.id === this.tenantFilter));
         }
 
         this.filteredUsers = result;
-        this.totalCount = res.totalCount;
+        this.totalCount = this.tenantFilter ? result.length : total;
         this.loading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();

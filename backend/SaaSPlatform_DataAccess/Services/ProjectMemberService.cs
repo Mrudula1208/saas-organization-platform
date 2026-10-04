@@ -1,4 +1,4 @@
-﻿using SaaSPlatform.Application.DTOS.ProjectMembers;
+using SaaSPlatform.Application.DTOS.ProjectMembers;
 using SaaSPlatform.Application.Interfaces;
 using SaaSPlatform.Domain.Entities;
 using SaaSPlatform_Model;
@@ -48,6 +48,18 @@ namespace SaaSPlatform.Application.Services
             return members.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<ProjectMemberDto>> GetAllMembersByTenantAsync(Guid tenantId)
+        {
+            var members = await _projectMemberRepository.GetAllMembersByTenantAsync(tenantId);
+            return members.Select(MapToDto).ToList();
+        }
+
+        public async Task<IEnumerable<ProjectMemberDto>> GetMembersForMemberProjectsAsync(Guid tenantId, Guid userId)
+        {
+            var members = await _projectMemberRepository.GetMembersForMemberProjectsAsync(tenantId, userId);
+            return members.Select(MapToDto).ToList();
+        }
+
         public async Task<ProjectMemberDto> AddMemberAsync(AddProjectMemberDto dto, Guid tenantId)
         {
             var projectTenantId = await _projectRepository.GetTenantIdAsync(dto.ProjectId);
@@ -69,12 +81,17 @@ namespace SaaSPlatform.Application.Services
             if (user == null || user.IsDeleted || user.TenantId != tenantId)
                 throw new KeyNotFoundException("User not found in this tenant.");
 
+            project ??= await _projectRepository.GetByIdAsync(dto.ProjectId);
+
             var member = await _projectMemberRepository.AddAsync(new ProjectMember
             {
                 Id = Guid.NewGuid(),
                 ProjectId = dto.ProjectId,
                 UserId = dto.UserId
             });
+
+            member.Project = project!;
+            member.User = user;
 
             await _systemLogs.LogAsync("PROJECT_MEMBER_ADDED", $"User {user.Email} added to project {project?.Name ?? "project"}.", user.Id, tenantId);
 
@@ -90,6 +107,15 @@ namespace SaaSPlatform.Application.Services
             await _projectMemberRepository.DeleteAsync(member);
             await _systemLogs.LogAsync("PROJECT_MEMBER_REMOVED", $"User removed from project {member.Project.Name}.", member.UserId, tenantId);
             return true;
+        }
+
+        public async Task<ProjectMemberDto?> GetByIdAsync(Guid memberId, Guid tenantId)
+        {
+            var member = await _projectMemberRepository.GetByIdAsync(memberId);
+            if (member == null || member.Project == null || member.Project.TenantId != tenantId)
+                return null;
+
+            return MapToDto(member);
         }
 
         private static ProjectMemberDto MapToDto(ProjectMember member)

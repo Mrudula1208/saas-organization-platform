@@ -13,10 +13,15 @@ namespace SaaSPlatform.Application.Interfaces
     {
         // One paged query for a single tenant. Filtering and paging happen in the database.
         Task<PagedResult<Project>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize);
+        Task<PagedResult<Project>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize, Guid? memberUserId);
 
         // Read-only list query that projects only fields used by the API and
         // calculates task totals in SQL instead of loading the task graph.
         Task<PagedResult<ProjectViewDto>> GetProjectViewsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize);
+        Task<PagedResult<ProjectViewDto>> GetProjectViewsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize, Guid? memberUserId);
+
+        // Checks whether a user is assigned to a project (as owner, member, or task assignee).
+        Task<bool> IsUserAssignedToProjectAsync(Guid projectId, Guid userId);
 
         // Tenant-scoped detail projection for read endpoints.
         Task<ProjectViewDto?> GetProjectViewByIdAsync(Guid id, Guid tenantId);

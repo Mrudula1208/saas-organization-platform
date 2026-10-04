@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SaaSPlatform.Application.DTOS;
 using SaaSPlatform.Application.Interfaces;
 using SaaSPlatform.Domain.Entities;
@@ -21,12 +21,37 @@ namespace SaaSPlatform.Infrastructure.Repositories
         }
 
         // Paged, filtered task list for one tenant. Filtering and paging happen in the database.
-        public async Task<PagedResult<TaskItem>> GetTasksPage(Guid tenantId, Guid? projectId, string? status, string? search, int page, int pageSize)
+        public Task<PagedResult<TaskItem>> GetTasksPage(Guid tenantId, Guid? projectId, string? status, string? search, int page, int pageSize)
+            => GetTasksPage(tenantId, projectId, status, search, page, pageSize, null, null);
+
+        public async Task<PagedResult<TaskItem>> GetTasksPage(
+            Guid tenantId,
+            Guid? projectId,
+            string? status,
+            string? search,
+            int page,
+            int pageSize,
+            Guid? assignedUserId,
+            Guid? memberUserId)
         {
             var query = _context.TaskItems.AsNoTracking()
                 // TaskItem carries the tenant key, so this avoids a join through
                 // Project and can use the tenant/status index.
                 .Where(t => t.TenantId == tenantId && !t.IsDeleted);
+
+            if (memberUserId.HasValue)
+            {
+                var mid = memberUserId.Value;
+                query = query.Where(t =>
+                    t.AssignedUserId == mid ||
+                    _context.ProjectMembers.Any(pm => pm.ProjectId == t.ProjectId && pm.UserId == mid) ||
+                    _context.Projects.Any(p => p.Id == t.ProjectId && p.OwnerId == mid));
+            }
+
+            if (assignedUserId.HasValue && assignedUserId.Value != Guid.Empty)
+            {
+                query = query.Where(t => t.AssignedUserId == assignedUserId.Value);
+            }
 
             if (projectId.HasValue && projectId.Value != Guid.Empty)
             {
@@ -65,6 +90,50 @@ namespace SaaSPlatform.Infrastructure.Repositories
                 TotalCount = totalCount,
                 Page = page,
                 PageSize = pageSize
+            };
+        }
+
+        public Task<SaaSPlatform.Application.DTOS.Tasks.TaskSummaryDto> GetTaskSummaryAsync(Guid tenantId, Guid? projectId = null)
+            => GetTaskSummaryAsync(tenantId, projectId, null, null);
+
+        public async Task<SaaSPlatform.Application.DTOS.Tasks.TaskSummaryDto> GetTaskSummaryAsync(
+            Guid tenantId,
+            Guid? projectId,
+            Guid? memberUserId,
+            Guid? assignedUserId)
+        {
+            var query = _context.TaskItems.AsNoTracking().Where(t => t.TenantId == tenantId && !t.IsDeleted);
+
+            if (memberUserId.HasValue)
+            {
+                var mid = memberUserId.Value;
+                query = query.Where(t =>
+                    t.AssignedUserId == mid ||
+                    _context.ProjectMembers.Any(pm => pm.ProjectId == t.ProjectId && pm.UserId == mid) ||
+                    _context.Projects.Any(p => p.Id == t.ProjectId && p.OwnerId == mid));
+            }
+
+            if (assignedUserId.HasValue && assignedUserId.Value != Guid.Empty)
+            {
+                query = query.Where(t => t.AssignedUserId == assignedUserId.Value);
+            }
+
+            if (projectId.HasValue && projectId.Value != Guid.Empty)
+            {
+                query = query.Where(t => t.ProjectId == projectId.Value);
+            }
+
+            var total = await query.CountAsync();
+            var inProgress = await query.CountAsync(t => t.Status == "In Progress");
+            var completed = await query.CountAsync(t => t.Status == "Completed" || t.Status == "Done" || t.IsCompleted);
+            var todo = total - (inProgress + completed);
+
+            return new SaaSPlatform.Application.DTOS.Tasks.TaskSummaryDto
+            {
+                Total = total,
+                InProgress = inProgress,
+                Completed = completed,
+                Todo = Math.Max(0, todo)
             };
         }
 

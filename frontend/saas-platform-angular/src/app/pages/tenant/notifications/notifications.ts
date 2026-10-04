@@ -62,9 +62,16 @@ export class Notifications implements OnInit {
   }
 
   loadProjects() {
-    this.projectService.getProjects(1, 50).subscribe({
+    this.projectService.getProjects(1, 100).subscribe({
       next: (res) => {
         this.projectsList = res.data || [];
+        if (this.allNotifications.length > 0) {
+          this.allNotifications.forEach(n => {
+            if (!n.projectName) {
+              n.projectName = this.findProjectName(n.message);
+            }
+          });
+        }
         this.cdr.markForCheck();
       },
       error: () => {}

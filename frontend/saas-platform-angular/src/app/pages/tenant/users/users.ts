@@ -16,9 +16,8 @@ import { getErrorMessage } from '../../../core/helpers';
 })
 export class Users implements OnInit {
   filteredUsers: User[] = [];
-  mostActiveUsers: User[] = [];
 
-  tenantName = 'TechNova Solutions';
+  tenantName = 'Organization Workspace';
 
   searchQuery = '';
   roleFilter = '';
@@ -41,16 +40,27 @@ export class Users implements OnInit {
   isEditModalOpen = false;
   isViewModalOpen = false;
   isDeleteModalOpen = false;
+  isRoleModalOpen = false;
 
   // Password visibility
   showPassword = false;
+
+  // Available roles retrieved from backend
+  availableRoles: string[] = ['TenantAdmin', 'Manager', 'Member'];
+
+  // Dedicated Role Management State
+  roleTargetUser: User | null = null;
+  selectedNewRole = 'Member';
+  showRoleConfirm = false;
+  roleLoading = false;
+  roleErrorMessage = '';
+  roleSuccessMessage = '';
 
   newUser = {
     fullName: '',
     email: '',
     password: '',
     role: 'Member',
-    guestType: 'Member',
     profileImageUrl: ''
   };
 
@@ -83,6 +93,11 @@ export class Users implements OnInit {
     return this.auth.hasRole(['TenantAdmin', 'SuperAdmin']);
   }
 
+  isSelf(userId: string | undefined): boolean {
+    if (!userId) return false;
+    return this.auth.currentUser()?.id === userId;
+  }
+
   get roleLabel(): string {
     const role = this.auth.currentUser()?.role;
     if (role === 'Member') return 'Tenant Member';
@@ -94,11 +109,33 @@ export class Users implements OnInit {
   ngOnInit() {
     if (typeof window !== 'undefined') {
       const storedTenant = localStorage.getItem('saas_tenant_name');
+      const currentUser = this.auth.currentUser();
       if (storedTenant) {
         this.tenantName = storedTenant;
+      } else if (currentUser?.tenantName) {
+        this.tenantName = currentUser.tenantName;
       }
     }
     this.loadUsers();
+    if (this.canManageUsers) {
+      this.loadAvailableRoles();
+    }
+  }
+
+  loadAvailableRoles() {
+    this.userService.getAvailableRoles().subscribe({
+      next: (roles) => {
+        if (roles && roles.length > 0) {
+          // Never allow SuperAdmin to be presented for tenant assignment
+          this.availableRoles = roles.filter(r => r !== 'SuperAdmin');
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {
+        // Fallback default tenant roles
+        this.availableRoles = ['TenantAdmin', 'Manager', 'Member'];
+      }
+    });
   }
 
   @HostListener('document:click')
@@ -153,10 +190,6 @@ export class Users implements OnInit {
         }
         this.filteredUsers = res.data;
         this.totalCount = res.totalCount;
-
-        if (this.mostActiveUsers.length === 0 && res.data.length > 0) {
-          this.mostActiveUsers = res.data.slice(0, 5);
-        }
 
         this.loading = false;
         this.selectAll = false;
@@ -258,7 +291,6 @@ export class Users implements OnInit {
       email: '',
       password: '',
       role: 'Member',
-      guestType: 'Member',
       profileImageUrl: ''
     };
     this.showPassword = false;
@@ -288,7 +320,7 @@ export class Users implements OnInit {
       fullName: this.newUser.fullName.trim(),
       email: this.newUser.email.trim(),
       password: this.newUser.password.trim(),
-      role: this.newUser.role === 'Admin' ? 'TenantAdmin' : (this.newUser.role || 'Member'),
+      role: this.newUser.role || 'Member',
       profileImageUrl: this.newUser.profileImageUrl
     };
 
@@ -314,7 +346,7 @@ export class Users implements OnInit {
       id: user.id,
       fullName: user.fullName,
       email: user.email,
-      role: user.role === 'TenantAdmin' ? 'Admin' : (user.role || 'Member'),
+      role: user.role || 'Member',
       isActive: user.isActive,
       profileImageUrl: user.profileImageUrl || ''
     };
@@ -340,7 +372,7 @@ export class Users implements OnInit {
     const payload = {
       name: this.editUserForm.fullName.trim(),
       email: this.editUserForm.email.trim(),
-      role: this.editUserForm.role === 'Admin' ? 'TenantAdmin' : this.editUserForm.role,
+      role: this.editUserForm.role,
       isActive: this.editUserForm.isActive,
       profileImageUrl: this.editUserForm.profileImageUrl
     };
@@ -362,9 +394,99 @@ export class Users implements OnInit {
     });
   }
 
+  // DEDICATED ROLE MANAGEMENT MODAL
+  openRoleModal(user: User, event?: Event) {
+    if (event) event.stopPropagation();
+    this.roleTargetUser = user;
+    this.selectedNewRole = user.role || 'Member';
+    this.showRoleConfirm = false;
+    this.roleErrorMessage = '';
+    this.roleSuccessMessage = '';
+    this.isRoleModalOpen = true;
+    this.activeMoreMenuId = null;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  closeRoleModal() {
+    this.isRoleModalOpen = false;
+    this.roleTargetUser = null;
+    this.showRoleConfirm = false;
+    this.roleErrorMessage = '';
+    this.roleSuccessMessage = '';
+    this.roleLoading = false;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  requestRoleChange() {
+    if (!this.roleTargetUser) return;
+    if (this.isSelf(this.roleTargetUser.id)) {
+      this.roleErrorMessage = 'Administrators cannot modify their own active role.';
+      return;
+    }
+    if (this.selectedNewRole === this.roleTargetUser.role) {
+      this.roleErrorMessage = `${this.roleTargetUser.fullName} already has the ${this.getRoleDisplayName(this.selectedNewRole)} role.`;
+      return;
+    }
+    this.roleErrorMessage = '';
+    this.showRoleConfirm = true;
+    this.cdr.markForCheck();
+  }
+
+  cancelRoleConfirm() {
+    this.showRoleConfirm = false;
+    this.cdr.markForCheck();
+  }
+
+  confirmRoleChange() {
+    if (!this.roleTargetUser) return;
+    this.roleLoading = true;
+    this.roleErrorMessage = '';
+    this.roleSuccessMessage = '';
+
+    const targetUser = this.roleTargetUser;
+    const newRole = this.selectedNewRole;
+
+    this.userService.assignRole(targetUser.id, newRole).subscribe({
+      next: () => {
+        this.roleLoading = false;
+        this.showRoleConfirm = false;
+        this.roleSuccessMessage = `Role for ${targetUser.fullName} updated to ${this.getRoleDisplayName(newRole)}.`;
+        targetUser.role = newRole;
+        this.loadUsers();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.roleLoading = false;
+        this.roleErrorMessage = getErrorMessage(err, 'Failed to update user role.');
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  getRoleDescription(role: string): string {
+    if (role === 'TenantAdmin' || role === 'Admin') {
+      return 'Organization Administrator — Full access to manage team members, roles, projects, tasks, billing, and settings.';
+    }
+    if (role === 'Manager') {
+      return 'Project & Team Manager — Can create, edit, and oversee projects, assign project members, and manage tasks.';
+    }
+    if (role === 'Member') {
+      return 'Standard Workspace Member — Can view and execute assigned tasks, collaborate on projects, and update task status.';
+    }
+    return 'Workspace participant.';
+  }
+
   // TOGGLE STATUS (Block / Activate)
   toggleUserStatus(user: User, event?: Event) {
     if (event) event.stopPropagation();
+    if (this.isSelf(user.id)) {
+      alert('Administrators cannot deactivate or delete their own active account.');
+      return;
+    }
     this.toggleLoadingId = user.id;
 
     const newActiveState = !user.isActive;
@@ -396,6 +518,10 @@ export class Users implements OnInit {
   // DELETE USER
   openDeleteModal(user: User, event?: Event) {
     if (event) event.stopPropagation();
+    if (this.isSelf(user.id)) {
+      alert('Administrators cannot deactivate or delete their own active account.');
+      return;
+    }
     this.deletingUser = user;
     this.isDeleteModalOpen = true;
     this.activeMoreMenuId = null;

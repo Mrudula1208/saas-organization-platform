@@ -182,6 +182,24 @@ namespace SaaSPlatform.Application.Services
             return result;
         }
 
+        public async Task<bool> UpdateUserRoleAsync(Guid userId, string newRole)
+        {
+            var user = await _userRepository.GetUserById(userId);
+            if (user == null || user.IsDeleted)
+            {
+                return false;
+            }
+
+            var oldRole = user.Role;
+            user.Role = newRole;
+            var result = await _userRepository.UpdateUser(userId, user);
+            if (result)
+            {
+                await _systemLogs.LogAsync("USER_ROLE_UPDATED", $"User {user.Email} role changed from {oldRole} to {newRole}.", user.Id, user.TenantId);
+            }
+            return result;
+        }
+
         public async Task<bool> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
         {
             // Defense in depth: never trust the caller, confirmation must match.

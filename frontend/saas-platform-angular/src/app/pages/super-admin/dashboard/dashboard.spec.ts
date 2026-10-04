@@ -13,6 +13,7 @@ describe('Dashboard', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(Dashboard);
+
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

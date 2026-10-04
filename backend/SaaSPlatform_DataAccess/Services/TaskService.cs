@@ -34,6 +34,39 @@ namespace SaaSPlatform.Application.Services
         {
             var result = await _taskRepository.GetTasksPage(tenantId, projectId, status, search, page, pageSize);
 
+            foreach (var task in result.Data)
+            {
+                if (task.Project != null)
+                {
+                    task.Project.Tasks = null!;
+                }
+
+                if (task.AssignedUser != null)
+                {
+                    task.AssignedUser.AssignedTasks = null!;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<PagedResult<TaskItem>> GetTasksPage(
+            Guid tenantId,
+            Guid? projectId,
+            string? status,
+            string? search,
+            int page,
+            int pageSize,
+            Guid? assignedUserId,
+            Guid? memberUserId)
+        {
+            if (!assignedUserId.HasValue && !memberUserId.HasValue)
+            {
+                return await GetTasksPage(tenantId, projectId, status, search, page, pageSize);
+            }
+
+            var result = await _taskRepository.GetTasksPage(tenantId, projectId, status, search, page, pageSize, assignedUserId, memberUserId);
+
             // Break the JSON reference cycle: EF navigation fix-up fills
             // Project.Tasks with the loaded tasks, and that cycles back here.
             foreach (var task in result.Data)
@@ -50,6 +83,25 @@ namespace SaaSPlatform.Application.Services
             }
 
             return result;
+        }
+
+        public async Task<TaskSummaryDto> GetTaskSummaryAsync(Guid tenantId, Guid? projectId = null)
+        {
+            return await _taskRepository.GetTaskSummaryAsync(tenantId, projectId);
+        }
+
+        public async Task<TaskSummaryDto> GetTaskSummaryAsync(
+            Guid tenantId,
+            Guid? projectId,
+            Guid? memberUserId,
+            Guid? assignedUserId = null)
+        {
+            if (!memberUserId.HasValue && !assignedUserId.HasValue)
+            {
+                return await GetTaskSummaryAsync(tenantId, projectId);
+            }
+
+            return await _taskRepository.GetTaskSummaryAsync(tenantId, projectId, memberUserId, assignedUserId);
         }
 
         public async Task<TaskItem?> GetByIdAsync(Guid id)

@@ -47,6 +47,23 @@ namespace SaaSPlatform.Application.Services
             };
         }
 
+        public async Task<PagedResult<ProjectViewDto>> GetProjectsPage(Guid tenantId, string? search, string? status, string? priority, int page, int pageSize, Guid? memberUserId)
+        {
+            if (!memberUserId.HasValue)
+            {
+                return await GetProjectsPage(tenantId, search, status, priority, page, pageSize);
+            }
+
+            var result = await _projectRepository.GetProjectsPage(tenantId, search, status, priority, page, pageSize, memberUserId);
+            return new PagedResult<ProjectViewDto>
+            {
+                Data = result.Data.Select(MapToDto).ToList(),
+                TotalCount = result.TotalCount,
+                Page = result.Page,
+                PageSize = result.PageSize
+            };
+        }
+
         public async Task<ProjectViewDto?> GetByIdAsync(Guid Id, Guid tenantId)
         {
             var project = await _projectRepository.GetByIdAsync(Id);
@@ -61,6 +78,11 @@ namespace SaaSPlatform.Application.Services
         public async Task<bool> ExistsAsync(Guid Id)
         {
             return await _projectRepository.ExistsAsync(Id);
+        }
+
+        public async Task<bool> IsUserAssignedToProjectAsync(Guid projectId, Guid userId)
+        {
+            return await _projectRepository.IsUserAssignedToProjectAsync(projectId, userId);
         }
 
         public async Task<ProjectViewDto> CreateAsync(CreateProjectDto dto)
@@ -196,8 +218,8 @@ namespace SaaSPlatform.Application.Services
                 OwnerName = project.Owner?.FullName ?? string.Empty,
                 Status = project.Status ?? "Pending",
                 Priority = project.Priority ?? "Medium",
-                StartDate = project.StartDate,
-                EndDate = project.EndDate,
+                StartDate = project.StartDate != default && project.StartDate != DateTime.MinValue && project.StartDate.Year > 1 ? project.StartDate : null,
+                EndDate = project.EndDate != default && project.EndDate != DateTime.MinValue && project.EndDate.Year > 1 ? project.EndDate : null,
                 IsActive = project.IsActive,
                 CreatedAt = project.CreatedAt,
                 TaskCount = taskList.Count,

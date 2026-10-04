@@ -97,6 +97,18 @@ export class UserService {
     );
   }
 
+  getAvailableRoles(): Observable<string[]> {
+    return this.http.get<any>(`${this.apiUrl}/roles`, { headers: this.getHeaders() }).pipe(
+      map(res => (res?.data ?? res) as string[])
+    );
+  }
+
+  assignRole(id: string, role: string): Observable<boolean> {
+    return this.http.put<any>(`${this.apiUrl}/${id}/role`, { role }, { headers: this.getHeaders() }).pipe(
+      map(() => true)
+    );
+  }
+
   toggleStatus(id: string, isActive: boolean): Observable<boolean> {
     return this.http.post(`${this.apiUrl}/${id}/toggle-status`, { isActive }, { headers: this.getHeaders() }).pipe(
       map(() => true)

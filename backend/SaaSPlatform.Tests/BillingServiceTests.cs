@@ -192,5 +192,46 @@ namespace SaaSPlatform.Tests
             Assert.Equal(30m, history[1].Amount);
             Assert.Equal(10m, history[2].Amount);
         }
+
+        [Fact]
+        public async Task GetBillingSummaryAsync_ClassifiesAllSixPaymentStatusCategoriesCorrectly()
+        {
+            var tenantId = Guid.NewGuid();
+            var tenant = CreateTenant(DateTime.UtcNow);
+            tenant.Id = tenantId;
+            _tenants.Setup(x => x.GetByIdAsync(tenantId)).ReturnsAsync(tenant);
+            _plans.Setup(x => x.GetByIdAsync(tenant.SubscriptionPlanId))
+                .ReturnsAsync(new SubscriptionPlan { Id = tenant.SubscriptionPlanId, Name = "Pro", Price = 45m });
+
+            _payments.Setup(x => x.GetAllAsync(tenantId)).ReturnsAsync(new List<Payment>
+            {
+                // 1. Success, Completed, Paid -> Successful
+                CreatePayment(tenantId, 100m, "Success", new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
+                CreatePayment(tenantId, 50m, "Completed", new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc)),
+                CreatePayment(tenantId, 75m, "Paid", new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)),
+                // 2. Failed -> Failed
+                CreatePayment(tenantId, 30m, "Failed", new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc)),
+                // 3. Pending -> Pending
+                CreatePayment(tenantId, 20m, "Pending", new DateTime(2026, 5, 1, 0, 0, 0, DateTimeKind.Utc)),
+                // 4. Refunded -> Refunded
+                CreatePayment(tenantId, 40m, "Refunded", new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc)),
+                // 5. Null or empty status -> Unknown (excluded from all explicit buckets)
+                CreatePayment(tenantId, 60m, "", new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc)),
+                // 6. Unknown custom status -> Unknown (excluded from all explicit buckets)
+                CreatePayment(tenantId, 70m, "Disputed_Chargeback", new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc))
+            });
+
+            var summary = await _service.GetBillingSummaryAsync(tenantId);
+
+            // TotalPaid ONLY includes Success, Completed, Paid: 100 + 50 + 75 = 225m
+            Assert.Equal(225m, summary.TotalPaid);
+            Assert.Equal(8, summary.TotalPayments);
+            Assert.Equal(3, summary.SuccessfulPayments);
+            Assert.Equal(1, summary.FailedPayments);
+            Assert.Equal(1, summary.PendingPayments);
+            Assert.Equal(1, summary.RefundedPayments);
+            // Latest successful payment date is March 1, 2026
+            Assert.Equal(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc), summary.LastPaymentDate);
+        }
     }
 }

@@ -169,5 +169,152 @@ namespace SaaSPlatform.Tests
             var objectResult = Assert.IsType<ObjectResult>(result);
             Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
         }
+
+        [Fact]
+        public async Task GetProjects_AsMember_PassesMemberUserId()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Member");
+
+            _projects.Setup(x => x.GetProjectsPage(tenantId, null, null, null, 1, 20, userId))
+                .ReturnsAsync(new PagedResult<ProjectViewDto>());
+
+            var result = await _controller.GetProjects();
+
+            Assert.IsType<OkObjectResult>(result.Result);
+            _projects.Verify(x => x.GetProjectsPage(tenantId, null, null, null, 1, 20, userId), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetById_AsMember_UnassignedProject_Returns403()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Member");
+
+            _projects.Setup(x => x.GetByIdAsync(projectId, tenantId))
+                .ReturnsAsync(new ProjectViewDto { Id = projectId, Name = "Team Alpha Project" });
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(false);
+
+            var result = await _controller.GetById(projectId);
+
+            var objectResult = Assert.IsType<ObjectResult>(result.Result);
+            Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetById_AsMember_AssignedProject_ReturnsOk()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Member");
+
+            _projects.Setup(x => x.GetByIdAsync(projectId, tenantId))
+                .ReturnsAsync(new ProjectViewDto { Id = projectId, Name = "My Project" });
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(true);
+
+            var result = await _controller.GetById(projectId);
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var project = Assert.IsType<ProjectViewDto>(ok.Value);
+            Assert.Equal("My Project", project.Name);
+        }
+
+        [Fact]
+        public async Task GetProjects_AsManager_PassesManagerUserId()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Manager");
+
+            _projects.Setup(x => x.GetProjectsPage(tenantId, null, null, null, 1, 20, userId))
+                .ReturnsAsync(new PagedResult<ProjectViewDto>());
+
+            var result = await _controller.GetProjects();
+
+            Assert.IsType<OkObjectResult>(result.Result);
+            _projects.Verify(x => x.GetProjectsPage(tenantId, null, null, null, 1, 20, userId), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetById_AsManager_UnassignedProject_Returns403()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Manager");
+
+            _projects.Setup(x => x.GetByIdAsync(projectId, tenantId))
+                .ReturnsAsync(new ProjectViewDto { Id = projectId, Name = "Team Alpha Project" });
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(false);
+
+            var result = await _controller.GetById(projectId);
+
+            var objectResult = Assert.IsType<ObjectResult>(result.Result);
+            Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetById_AsManager_AssignedProject_ReturnsOk()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Manager");
+
+            _projects.Setup(x => x.GetByIdAsync(projectId, tenantId))
+                .ReturnsAsync(new ProjectViewDto { Id = projectId, Name = "Managed Project" });
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(true);
+
+            var result = await _controller.GetById(projectId);
+
+            var ok = Assert.IsType<OkObjectResult>(result.Result);
+            var project = Assert.IsType<ProjectViewDto>(ok.Value);
+            Assert.Equal("Managed Project", project.Name);
+        }
+
+        [Fact]
+        public async Task Update_AsManager_UnassignedProject_Returns403()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Manager");
+
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(false);
+
+            var result = await _controller.Update(projectId, new UpdateProjectDto { Name = "Updated" });
+
+            var objectResult = Assert.IsType<ObjectResult>(result);
+            Assert.Equal(StatusCodes.Status403Forbidden, objectResult.StatusCode);
+            _projects.Verify(x => x.UpdateAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<UpdateProjectDto>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Update_AsManager_AssignedProject_ReturnsNoContent()
+        {
+            var tenantId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var projectId = Guid.NewGuid();
+            TestHelpers.SetUser(_controller, tenantId: tenantId, userId: userId, role: "Manager");
+
+            _projects.Setup(x => x.IsUserAssignedToProjectAsync(projectId, userId))
+                .ReturnsAsync(true);
+            _projects.Setup(x => x.UpdateAsync(projectId, tenantId, It.IsAny<UpdateProjectDto>()))
+                .Returns(Task.CompletedTask);
+
+            var result = await _controller.Update(projectId, new UpdateProjectDto { Name = "Updated" });
+
+            Assert.IsType<NoContentResult>(result);
+            _projects.Verify(x => x.UpdateAsync(projectId, tenantId, It.IsAny<UpdateProjectDto>()), Times.Once);
+        }
     }
 }

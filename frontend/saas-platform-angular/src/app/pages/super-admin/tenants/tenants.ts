@@ -7,7 +7,7 @@ import { catchError } from 'rxjs/operators';
 import { TenantService } from '../../../core/services/tenant';
 import { SystemLogService } from '../../../core/services/system-log';
 import { Tenant } from '../../../models/tenant.model';
-import { getErrorMessage, formatRelativeTime } from '../../../core/helpers';
+import { getErrorMessage, formatRelativeTime, resolveTenantPlan } from '../../../core/helpers';
 
 export interface TenantActivityItem {
   id: string;
@@ -220,7 +220,8 @@ export class Tenants implements OnInit, OnDestroy {
       catchError(() => of({ data: [], totalCount: 0, page: 1, pageSize: 20 }))
     ).subscribe({
       next: (res) => {
-        this.filteredTenants = res?.data ?? [];
+        const raw = res?.data ?? [];
+        this.filteredTenants = raw.map((t: any) => ({ ...t, plan: resolveTenantPlan(t) }));
         this.totalCount = res?.totalCount ?? this.filteredTenants.length;
         this.persistCache();
         this.loading = false;
@@ -459,7 +460,13 @@ export class Tenants implements OnInit, OnDestroy {
 
   // TOGGLE STATUS (Deactivate / Reactivate)
   toggleStatus(tenant: Tenant) {
-    const updatedStatus = tenant.status === 'Suspended' ? 'Active' : 'Suspended';
+    const isSuspending = tenant.status !== 'Suspended';
+    const actionWord = isSuspending ? 'suspend' : 'activate';
+    if (!confirm(`Are you sure you want to ${actionWord} the workspace for ${tenant.name}?`)) {
+      return;
+    }
+
+    const updatedStatus = isSuspending ? 'Suspended' : 'Active';
     const payload = { ...tenant, status: updatedStatus, isActive: updatedStatus === 'Active' };
     
     this.tenantService.update(tenant.id, payload).subscribe({

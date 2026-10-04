@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Auth } from '../../../core/services/auth';
 import { SettingsService } from '../../../core/services/settings';
 import { getErrorMessage } from '../../../core/helpers';
@@ -32,10 +32,19 @@ export class Login implements OnInit {
   constructor(
     private auth: Auth,
     private router: Router,
+    private route: ActivatedRoute,
     private settingsService: SettingsService
   ) {}
 
   ngOnInit() {
+    this.route.queryParams.subscribe(params => {
+      if (params['email']) {
+        this.email = params['email'];
+      }
+      if (params['password']) {
+        this.password = params['password'];
+      }
+    });
     this.settingsService.getPublicConfig().subscribe({
       next: (config) => {
         if (config) {
@@ -47,6 +56,27 @@ export class Login implements OnInit {
         // Continue silently if public config cannot be retrieved
       }
     });
+  }
+
+  fillCredentials(role: 'SuperAdmin' | 'TenantAdmin' | 'Manager' | 'Member') {
+    switch (role) {
+      case 'SuperAdmin':
+        this.email = 'admin@saas.com';
+        this.password = 'admin123';
+        break;
+      case 'TenantAdmin':
+        this.email = 'rahul.patil@technova.com';
+        this.password = 'Password123!';
+        break;
+      case 'Manager':
+        this.email = 'sneha.more@technova.com';
+        this.password = 'Password123!';
+        break;
+      case 'Member':
+        this.email = 'akash.jadhav@technova.com';
+        this.password = 'Password123!';
+        break;
+    }
   }
 
   onSubmit(event: Event) {

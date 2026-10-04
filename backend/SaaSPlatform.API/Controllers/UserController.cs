@@ -31,6 +31,7 @@ namespace SaaSPlatform.API.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "SuperAdmin,TenantAdmin")]
         public async Task<ActionResult<PagedResult<User>>> GetUsers(
             [FromQuery] string? search = null,
             [FromQuery] string? role = null,
@@ -39,7 +40,13 @@ namespace SaaSPlatform.API.Controllers
             [FromQuery] int pageSize = 20)
         {
             var tenantId = User.GetTenantId();
-            if (tenantId == null) return Unauthorized();
+            if (tenantId == null && !User.IsSuperAdmin()) return Unauthorized();
+
+            var userRole = User.GetRole();
+            if (!User.IsSuperAdmin() && !string.Equals(userRole, "TenantAdmin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
 
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 200);
@@ -47,15 +54,22 @@ namespace SaaSPlatform.API.Controllers
             // Super admins manage users of every tenant; every other role only sees its own tenant.
             var users = User.IsSuperAdmin()
                 ? await _userService.GetPlatformUsersPage(search, role, isActive, page, pageSize)
-                : await _userService.GetUsersPage(tenantId.Value, search, role, isActive, page, pageSize);
+                : await _userService.GetUsersPage(tenantId!.Value, search, role, isActive, page, pageSize);
             return Ok(users);
         }
 
         [HttpGet("{Id}")]
+        [Authorize(Roles = "SuperAdmin,TenantAdmin")]
         public async Task<ActionResult<User>> GetUserById(Guid Id)
         {
             var tenantId = User.GetTenantId();
-            if (tenantId == null) return Unauthorized();
+            if (tenantId == null && !User.IsSuperAdmin()) return Unauthorized();
+
+            var userRole = User.GetRole();
+            if (!User.IsSuperAdmin() && !string.Equals(userRole, "TenantAdmin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
 
             var user = await _userService.GetUserById(Id);
             if (user == null)
@@ -69,7 +83,7 @@ namespace SaaSPlatform.API.Controllers
             }
 
             // A user can only be read from inside the caller's tenant (super admins may read any user).
-            if (user.TenantId != tenantId.Value && !User.IsSuperAdmin())
+            if (!User.IsSuperAdmin() && (tenantId == null || user.TenantId != tenantId.Value))
             {
                 return Forbid();
             }
@@ -131,7 +145,7 @@ namespace SaaSPlatform.API.Controllers
         public async Task<ActionResult<User>> UpdateUser(Guid Id, [FromBody] UpdateUserDto dto)
         {
             var tenantId = User.GetTenantId();
-            if (tenantId == null) return Unauthorized();
+            if (tenantId == null && !User.IsSuperAdmin()) return Unauthorized();
 
             var existingUser = await _userService.GetUserById(Id);
             if (existingUser == null)
@@ -144,9 +158,26 @@ namespace SaaSPlatform.API.Controllers
                 });
             }
 
-            if (existingUser.TenantId != tenantId.Value && !User.IsSuperAdmin())
+            if (!User.IsSuperAdmin() && (tenantId == null || existingUser.TenantId != tenantId.Value))
             {
                 return Forbid();
+            }
+
+            // TenantAdmin cannot modify a SuperAdmin account
+            if (existingUser.Role == "SuperAdmin" && !User.IsSuperAdmin())
+            {
+                return Forbid();
+            }
+
+            // A user cannot change their own role
+            if (Id == User.GetUserId() && dto.Role != existingUser.Role)
+            {
+                return BadRequest(new ApiResponse<User>
+                {
+                    Success = false,
+                    Message = "Users cannot modify their own role.",
+                    Data = null
+                });
             }
 
             // No tenant admin can ever grant the SuperAdmin role, and only known roles are accepted.
@@ -169,6 +200,7 @@ namespace SaaSPlatform.API.Controllers
                 FullName = dto.Name,
                 Email = dto.Email,
                 Role = dto.Role,
+                TenantId = (User.IsSuperAdmin() && dto.TenantId.HasValue) ? dto.TenantId.Value : existingUser.TenantId,
                 ProfileImageUrl = dto.ProfileImageUrl ?? string.Empty
             };
 
@@ -186,6 +218,15 @@ namespace SaaSPlatform.API.Controllers
             // The edit form can change the active status together with the other fields.
             if (dto.IsActive.HasValue)
             {
+                if (!dto.IsActive.Value && Id == User.GetUserId())
+                {
+                    return BadRequest(new ApiResponse<User>
+                    {
+                        Success = false,
+                        Message = "Administrators cannot deactivate or delete their own active account.",
+                        Data = null
+                    });
+                }
                 await _userService.ToggleUserStatusAsync(Id, dto.IsActive.Value);
             }
 
@@ -203,6 +244,16 @@ namespace SaaSPlatform.API.Controllers
         {
             var tenantId = User.GetTenantId();
             if (tenantId == null) return Unauthorized();
+
+            if (Id == User.GetUserId())
+            {
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "Administrators cannot deactivate or delete their own active account.",
+                    Data = null
+                });
+            }
 
             var existingUser = await _userService.GetUserById(Id);
             if (existingUser == null)
@@ -281,6 +332,11 @@ namespace SaaSPlatform.API.Controllers
             var tenantId = User.GetTenantId();
             if (tenantId == null) return Unauthorized();
 
+            if (Id == User.GetUserId())
+            {
+                return BadRequest(new { success = false, message = "Administrators cannot deactivate or delete their own active account." });
+            }
+
             var existingUser = await _userService.GetUserById(Id);
             if (existingUser == null)
             {
@@ -299,6 +355,97 @@ namespace SaaSPlatform.API.Controllers
                 return NotFound(new { success = false, message = "User not found." });
             }
             return Ok(new { success = true, message = $"User status changed to {(request.IsActive ? "Active" : "Inactive")}." });
+        }
+
+        [HttpGet("roles")]
+        [Authorize(Roles = "SuperAdmin,TenantAdmin")]
+        public ActionResult<ApiResponse<IEnumerable<string>>> GetAvailableRoles()
+        {
+            var roles = User.IsSuperAdmin()
+                ? KnownRoles
+                : KnownRoles.Where(r => r != "SuperAdmin").ToArray();
+
+            return Ok(new ApiResponse<IEnumerable<string>>
+            {
+                Success = true,
+                Message = "Available roles retrieved successfully.",
+                Data = roles
+            });
+        }
+
+        [HttpPut("{Id}/role")]
+        [Authorize(Roles = "SuperAdmin,TenantAdmin")]
+        public async Task<ActionResult<ApiResponse<object>>> AssignRole(Guid Id, [FromBody] AssignRoleDto dto)
+        {
+            var tenantId = User.GetTenantId();
+            if (tenantId == null && !User.IsSuperAdmin()) return Unauthorized();
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Role) || !KnownRoles.Contains(dto.Role))
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Invalid role specified.",
+                    Data = null
+                });
+            }
+
+            if (Id == User.GetUserId())
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Users cannot modify their own role.",
+                    Data = null
+                });
+            }
+
+            var targetUser = await _userService.GetUserById(Id);
+            if (targetUser == null)
+            {
+                return NotFound(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "User not found",
+                    Data = null
+                });
+            }
+
+            // Cross-tenant validation
+            if (!User.IsSuperAdmin() && (tenantId == null || targetUser.TenantId != tenantId.Value))
+            {
+                return Forbid();
+            }
+
+            // Non-superadmin cannot modify a SuperAdmin account
+            if (targetUser.Role == "SuperAdmin" && !User.IsSuperAdmin())
+            {
+                return Forbid();
+            }
+
+            // Non-superadmin cannot assign SuperAdmin role
+            if (dto.Role == "SuperAdmin" && !User.IsSuperAdmin())
+            {
+                return Forbid();
+            }
+
+            var result = await _userService.UpdateUserRoleAsync(Id, dto.Role);
+            if (!result)
+            {
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Failed to update user role.",
+                    Data = null
+                });
+            }
+
+            return Ok(new ApiResponse<object>
+            {
+                Success = true,
+                Message = $"User role successfully updated to {dto.Role}.",
+                Data = null
+            });
         }
 
         [HttpGet("profile")]

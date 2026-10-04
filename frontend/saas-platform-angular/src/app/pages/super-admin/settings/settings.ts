@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { SettingsService } from '../../../core/services/settings';
 import { SystemLogService } from '../../../core/services/system-log';
+import { UserService } from '../../../core/services/user';
 import { Auth } from '../../../core/services/auth';
 import { getErrorMessage, formatRelativeTime } from '../../../core/helpers';
 import { SystemLog } from '../../../models/system-log.model';
@@ -34,17 +35,6 @@ export interface AdminTeamMember {
   styleUrl: './settings.css',
 })
 export class Settings implements OnInit {
-  // Top 5 KPI Metrics
-  profileCompleteness = 90;
-  activeSessions = 27;
-  activeSessionsTrends = '45,102 Trends';
-  connectedApps = 1;
-  connectedAppsTrends = '89,011 Trends';
-  apiKeysActive = 5;
-  apiKeysTrends = '$345,100 Trends';
-  securityScore = 90;
-  securityScoreTrends = '1,683 Evaluated';
-
   // Navigation tab state
   activeTab: 'profile' | 'security' | 'team' | 'notifications' | 'advanced' = 'profile';
 
@@ -63,11 +53,7 @@ export class Settings implements OnInit {
   confirmPassword = '';
 
   // Tab 3: Team Members
-  teamMembers: AdminTeamMember[] = [
-    { id: '1', name: 'Super Admin', email: 'admin@saasplatform.com', role: 'Super Admin', status: 'Active' },
-    { id: '2', name: 'Security Officer', email: 'secops@saasplatform.com', role: 'SecOps Lead', status: 'Active' },
-    { id: '3', name: 'Platform DevOps', email: 'devops@saasplatform.com', role: 'DevOps Engineer', status: 'Active' },
-  ];
+  teamMembers: AdminTeamMember[] = [];
 
   // Tab 4: Notifications Form fields
   emailAlerts = true;
@@ -90,75 +76,10 @@ export class Settings implements OnInit {
   successMessage = '';
   errorMessage = '';
 
-  private readonly benchmarkFeed: ActivityFeedItem[] = [
-    {
-      id: 'f-1',
-      icon: 'corporate_fare',
-      iconColor: '#06B6D4',
-      iconBg: 'rgba(6, 182, 212, 0.12)',
-      title: 'Acme Corp Tenant Created',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-2',
-      icon: 'person',
-      iconColor: '#3B82F6',
-      iconBg: 'rgba(59, 130, 246, 0.12)',
-      title: 'User registered',
-      subtitle: 'User registered at X568395',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-3',
-      icon: 'trending_up',
-      iconColor: '#10B981',
-      iconBg: 'rgba(16, 185, 129, 0.12)',
-      title: 'Plan upgraded',
-      subtitle: 'Acme upgraded at $375,100',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-4',
-      icon: 'credit_card',
-      iconColor: '#06B6D4',
-      iconBg: 'rgba(6, 182, 212, 0.12)',
-      title: 'Plan upgraded',
-      subtitle: 'User registered at $385,331',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-5',
-      icon: 'verified',
-      iconColor: '#3B82F6',
-      iconBg: 'rgba(59, 130, 246, 0.12)',
-      title: 'Plan upgraded',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-6',
-      icon: 'workspace_premium',
-      iconColor: '#8B5CF6',
-      iconBg: 'rgba(139, 92, 246, 0.12)',
-      title: 'Plan upgraded',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-    },
-    {
-      id: 'f-7',
-      icon: 'security',
-      iconColor: '#10B981',
-      iconBg: 'rgba(16, 185, 129, 0.12)',
-      title: 'Security policy updated',
-      subtitle: 'MFA enforced system-wide',
-      timeAgo: '3 months ago',
-    },
-  ];
-
   constructor(
     private settingsService: SettingsService,
     private systemLogService: SystemLogService,
+    private userService: UserService,
     private auth: Auth,
     private cdr: ChangeDetectorRef
   ) {}
@@ -166,6 +87,7 @@ export class Settings implements OnInit {
   ngOnInit() {
     this.initCurrentUser();
     this.loadSettings();
+    this.loadAdminTeam();
     this.loadActivityFeed();
   }
 
@@ -196,7 +118,6 @@ export class Settings implements OnInit {
         this.cdr.detectChanges();
       },
       error: () => {
-        // Retain current values gracefully
         this.isLoading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();
@@ -204,8 +125,50 @@ export class Settings implements OnInit {
     });
   }
 
+  loadAdminTeam() {
+    this.userService.getUsers(1, 20, '', 'SuperAdmin').subscribe({
+      next: (res: any) => {
+        const users = Array.isArray(res?.data) ? res.data : (Array.isArray(res?.Data) ? res.Data : []);
+        if (users.length > 0) {
+          this.teamMembers = users.map((u: any) => ({
+            id: u.id || u.Id || '',
+            name: u.fullName || u.name || u.FullName || 'Platform Administrator',
+            email: u.email || u.Email || '',
+            role: u.role || u.Role || 'Super Admin',
+            status: u.isActive !== false ? 'Active' : 'Inactive',
+          }));
+        } else {
+          const cur = this.auth.currentUser();
+          this.teamMembers = [
+            {
+              id: cur?.id || '1',
+              name: cur?.fullName || 'Super Admin',
+              email: cur?.email || 'admin@saasplatform.com',
+              role: cur?.role || 'Super Admin',
+              status: 'Active',
+            },
+          ];
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        const cur = this.auth.currentUser();
+        this.teamMembers = [
+          {
+            id: cur?.id || '1',
+            name: cur?.fullName || 'Super Admin',
+            email: cur?.email || 'admin@saasplatform.com',
+            role: cur?.role || 'Super Admin',
+            status: 'Active',
+          },
+        ];
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   loadActivityFeed() {
-    this.systemLogService.getLogs(undefined, undefined, undefined, undefined, 1, 10).subscribe({
+    this.systemLogService.getLogs(undefined, undefined, undefined, undefined, 1, 8).subscribe({
       next: (res) => {
         const logs: SystemLog[] = Array.isArray(res?.data) ? res.data : [];
         if (logs.length > 0) {
@@ -219,15 +182,13 @@ export class Settings implements OnInit {
             timeAgo: this.formatRelativeTime(log.createdAt),
           }));
         } else {
-          this.activityFeed = [...this.benchmarkFeed];
+          this.activityFeed = [];
         }
         this.cdr.markForCheck();
-        this.cdr.detectChanges();
       },
       error: () => {
-        this.activityFeed = [...this.benchmarkFeed];
+        this.activityFeed = [];
         this.cdr.markForCheck();
-        this.cdr.detectChanges();
       },
     });
   }
@@ -237,12 +198,20 @@ export class Settings implements OnInit {
     this.errorMessage = '';
     this.isSaving = true;
 
-    // Simulate saving profile preferences
-    setTimeout(() => {
-      this.isSaving = false;
-      this.successMessage = 'Profile updated successfully!';
-      setTimeout(() => (this.successMessage = ''), 4000);
-    }, 600);
+    this.userService.updateProfile(this.profileName, this.avatarPreview || '').subscribe({
+      next: (res) => {
+        this.isSaving = false;
+        this.successMessage = res.message || 'Profile updated successfully!';
+        this.auth.currentUser.update((u) => (u ? { ...u, fullName: this.profileName } : null));
+        setTimeout(() => (this.successMessage = ''), 4000);
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.isSaving = false;
+        this.errorMessage = getErrorMessage(err, 'Failed to update profile.');
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   saveSecurity() {
@@ -250,26 +219,59 @@ export class Settings implements OnInit {
     this.errorMessage = '';
     this.isSaving = true;
 
-    const payload = {
-      platformName: this.platformName,
-      supportEmail: this.supportEmail,
-      maintenanceMode: this.maintenanceMode,
-      allowRegistrations: this.allowRegistrations,
-      mfaRequired: this.mfaRequired,
-      sessionTimeout: Number(this.sessionTimeout),
+    const updatePlatformSettings = () => {
+      const payload = {
+        platformName: this.platformName,
+        supportEmail: this.supportEmail,
+        maintenanceMode: this.maintenanceMode,
+        allowRegistrations: this.allowRegistrations,
+        mfaRequired: this.mfaRequired,
+        sessionTimeout: Number(this.sessionTimeout),
+      };
+
+      this.settingsService.updateSettings(payload).subscribe({
+        next: (res) => {
+          this.isSaving = false;
+          this.successMessage = res.message || 'Security settings updated successfully!';
+          setTimeout(() => (this.successMessage = ''), 4000);
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.errorMessage = getErrorMessage(err, 'Failed to update security protocols.');
+          this.cdr.markForCheck();
+        },
+      });
     };
 
-    this.settingsService.updateSettings(payload).subscribe({
-      next: (res) => {
+    if (this.newPassword) {
+      if (this.newPassword !== this.confirmPassword) {
         this.isSaving = false;
-        this.successMessage = res.message || 'Security settings updated successfully!';
-        setTimeout(() => (this.successMessage = ''), 4000);
-      },
-      error: (err) => {
+        this.errorMessage = 'New passwords do not match.';
+        return;
+      }
+      if (!this.currentPassword) {
         this.isSaving = false;
-        this.errorMessage = getErrorMessage(err, 'Failed to update security protocols.');
-      },
-    });
+        this.errorMessage = 'Current password is required to set a new password.';
+        return;
+      }
+
+      this.userService.changePassword(this.currentPassword, this.newPassword, this.confirmPassword).subscribe({
+        next: () => {
+          this.currentPassword = '';
+          this.newPassword = '';
+          this.confirmPassword = '';
+          updatePlatformSettings();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.errorMessage = getErrorMessage(err, 'Failed to change password.');
+          this.cdr.markForCheck();
+        },
+      });
+    } else {
+      updatePlatformSettings();
+    }
   }
 
   saveAdvanced() {
@@ -312,20 +314,20 @@ export class Settings implements OnInit {
 
   private getFeedIcon(action?: string): string {
     const act = (action || '').toUpperCase();
-    if (act.includes('LOGIN')) return 'person';
-    if (act.includes('TENANT')) return 'corporate_fare';
-    if (act.includes('PLAN')) return 'upgrade';
+    if (act.includes('LOGIN') || act.includes('AUTH')) return 'person';
+    if (act.includes('TENANT') || act.includes('ORG')) return 'corporate_fare';
+    if (act.includes('PLAN') || act.includes('SUBSCRIPTION')) return 'workspace_premium';
     if (act.includes('PROJECT')) return 'folder_open';
     if (act.includes('SECURITY')) return 'security';
     return 'info';
   }
 
   private formatFeedTitle(action?: string): string {
-    const act = (action || '').toUpperCase();
-    if (act.includes('TENANT')) return 'Acme Corp Tenant Created';
-    if (act.includes('LOGIN')) return 'User registered';
-    if (act.includes('PLAN')) return 'Plan upgraded';
-    return action || 'Activity Logged';
+    if (!action) return 'Platform Event';
+    return action
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   private formatRelativeTime(dateStr?: string | Date): string {

@@ -83,13 +83,15 @@ namespace SaaSPlatform.Infrastructure.Repositories
                 .Select(g => new BillingSummaryDto
                 {
                     TotalPaid = g
-                        .Where(p => p.PaymentStatus.ToLower() == "success")
+                        .Where(p => p.PaymentStatus != null && (p.PaymentStatus.ToLower() == "success" || p.PaymentStatus.ToLower() == "completed" || p.PaymentStatus.ToLower() == "paid"))
                         .Sum(p => (decimal?)p.Amount) ?? 0m,
                     TotalPayments = g.Count(),
-                    SuccessfulPayments = g.Count(p => p.PaymentStatus.ToLower() == "success"),
-                    FailedPayments = g.Count(p => p.PaymentStatus.ToLower() != "success"),
+                    SuccessfulPayments = g.Count(p => p.PaymentStatus != null && (p.PaymentStatus.ToLower() == "success" || p.PaymentStatus.ToLower() == "completed" || p.PaymentStatus.ToLower() == "paid")),
+                    FailedPayments = g.Count(p => p.PaymentStatus != null && p.PaymentStatus.ToLower() == "failed"),
+                    PendingPayments = g.Count(p => p.PaymentStatus != null && p.PaymentStatus.ToLower() == "pending"),
+                    RefundedPayments = g.Count(p => p.PaymentStatus != null && p.PaymentStatus.ToLower() == "refunded"),
                     LastPaymentDate = g
-                        .Where(p => p.PaymentStatus.ToLower() == "success")
+                        .Where(p => p.PaymentStatus != null && (p.PaymentStatus.ToLower() == "success" || p.PaymentStatus.ToLower() == "completed" || p.PaymentStatus.ToLower() == "paid"))
                         .Max(p => (DateTime?)p.PaymentDate)
                 })
                 .SingleOrDefaultAsync();
@@ -101,7 +103,7 @@ namespace SaaSPlatform.Infrastructure.Repositories
         {
             return await _context.Payments
                 .AsNoTracking()
-                .Where(p => p.TenantId == tenantId && p.PaymentStatus.ToLower() == "success")
+                .Where(p => p.TenantId == tenantId && p.PaymentStatus != null && (p.PaymentStatus.ToLower() == "success" || p.PaymentStatus.ToLower() == "completed" || p.PaymentStatus.ToLower() == "paid"))
                 .OrderByDescending(p => p.PaymentDate)
                 .ThenByDescending(p => p.Id)
                 .Select(p => (DateTime?)p.PaymentDate)

@@ -9,6 +9,7 @@ export interface UserClaims {
   email: string;
   role: string;
   tenantId?: string;
+  tenantName?: string;
   fullName?: string;
 }
 
@@ -38,6 +39,7 @@ export class Auth {
         email: payload.email || payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || payload.Email || '',
         role: payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || payload.Role || 'Member',
         tenantId: payload.tenantId || payload.TenantId || undefined,
+        tenantName: payload.tenantName || payload.TenantName || payload.tenant || undefined,
         fullName: payload.fullName || payload.FullName || payload.name || 'User'
       };
     } catch (e) {

@@ -2,6 +2,8 @@ import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { ProjectService } from '../../../core/services/project';
 import { UserService } from '../../../core/services/user';
 import { Auth } from '../../../core/services/auth';
@@ -106,78 +108,26 @@ export class ProjectMembers implements OnInit {
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    this.projectService.getProjects(1, 100).subscribe({
-      next: (projRes) => {
+    forkJoin({
+      projRes: this.projectService.getProjects(1, 100),
+      members: this.projectService.getAllProjectMembers()
+    }).subscribe({
+      next: ({ projRes, members }) => {
         this.projects = projRes.data;
+        this.allEnrichedMembers = members.map(m => ({
+          ...m,
+          userRole: m.userRole || 'Member',
+          joinedDate: 'Active Member'
+        }));
+        this.applyFilters();
+        this.loading = false;
         this.cdr.markForCheck();
-
-        this.userService.getUsers(1, 200).subscribe({
-          next: (userRes) => {
-            this.users = userRes.data;
-            this.cdr.markForCheck();
-            this.loadAllProjectMembers();
-          },
-          error: (err) => {
-            this.errorMessage = getErrorMessage(err, 'Failed to load team directory.');
-            this.loading = false;
-            this.cdr.markForCheck();
-          }
-        });
       },
       error: (err) => {
-        this.errorMessage = getErrorMessage(err, 'Failed to load projects.');
+        this.errorMessage = getErrorMessage(err, 'Failed to load project members directory.');
         this.loading = false;
         this.cdr.markForCheck();
       }
-    });
-  }
-
-  loadAllProjectMembers() {
-    if (this.projects.length === 0) {
-      this.allEnrichedMembers = [];
-      this.applyFilters();
-      this.loading = false;
-      this.cdr.markForCheck();
-      return;
-    }
-
-    const memberRequests = this.projects.map(p =>
-      this.projectService.getProjectMembers(p.id)
-    );
-
-    let completedRequests = 0;
-    const aggregated: EnrichedProjectMember[] = [];
-
-    this.projects.forEach((proj) => {
-      this.projectService.getProjectMembers(proj.id).subscribe({
-        next: (members) => {
-          members.forEach((m) => {
-            const matchedUser = this.users.find(u => u.id === m.userId);
-            aggregated.push({
-              ...m,
-              projectName: proj.name,
-              userRole: matchedUser?.role || 'Member',
-              joinedDate: matchedUser?.createdAt ? new Date(matchedUser.createdAt).toLocaleDateString() : 'Active Member'
-            });
-          });
-          completedRequests++;
-          if (completedRequests === this.projects.length) {
-            this.allEnrichedMembers = aggregated;
-            this.applyFilters();
-            this.loading = false;
-            this.cdr.markForCheck();
-          }
-        },
-        error: () => {
-          completedRequests++;
-          if (completedRequests === this.projects.length) {
-            this.allEnrichedMembers = aggregated;
-            this.applyFilters();
-            this.loading = false;
-            this.cdr.markForCheck();
-          }
-        }
-      });
     });
   }
 
@@ -222,9 +172,24 @@ export class ProjectMembers implements OnInit {
     this.selectedAddProjectId = presetProjectId || (this.selectedProjectId || (this.projects[0]?.id || ''));
     this.selectedAddUserId = '';
     this.addMemberError = '';
-    this.updateEligibleUsersForAdd();
     this.isAddModalOpen = true;
     this.cdr.markForCheck();
+
+    if (this.users.length === 0) {
+      this.userService.getUsers(1, 200).subscribe({
+        next: (userRes) => {
+          this.users = userRes.data;
+          this.updateEligibleUsersForAdd();
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.updateEligibleUsersForAdd();
+          this.cdr.markForCheck();
+        }
+      });
+    } else {
+      this.updateEligibleUsersForAdd();
+    }
   }
 
   closeAddModal() {

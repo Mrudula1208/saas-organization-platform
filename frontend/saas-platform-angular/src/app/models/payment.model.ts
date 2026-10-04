@@ -35,6 +35,8 @@ export interface BillingSummary {
   totalPayments: number;
   successfulPayments: number;
   failedPayments: number;
+  pendingPayments?: number;
+  refundedPayments?: number;
   lastPaymentDate: string | null;
   currentPlan: CurrentPlan | null;
 }

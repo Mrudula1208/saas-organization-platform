@@ -371,5 +371,46 @@ namespace SaaSPlatform.Tests
             Assert.Contains("limit of 3 user(s)", ex.Message);
             _users.Verify(x => x.CreateUser(It.IsAny<User>()), Times.Never);
         }
+
+        [Fact]
+        public async Task UpdateUserRoleAsync_UserNotFound_ReturnsFalse()
+        {
+            _users.Setup(x => x.GetUserById(It.IsAny<Guid>())).ReturnsAsync((User?)null);
+
+            var result = await _service.UpdateUserRoleAsync(Guid.NewGuid(), "Manager");
+
+            Assert.False(result);
+            _users.Verify(x => x.UpdateUser(It.IsAny<Guid>(), It.IsAny<User>()), Times.Never);
+            _logs.Verify(x => x.LogAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateUserRoleAsync_UserDeleted_ReturnsFalse()
+        {
+            var user = CreateStoredUser("password123");
+            user.IsDeleted = true;
+            _users.Setup(x => x.GetUserById(user.Id)).ReturnsAsync(user);
+
+            var result = await _service.UpdateUserRoleAsync(user.Id, "Manager");
+
+            Assert.False(result);
+            _users.Verify(x => x.UpdateUser(It.IsAny<Guid>(), It.IsAny<User>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateUserRoleAsync_Success_UpdatesRoleAndLogsEvent()
+        {
+            var user = CreateStoredUser("password123");
+            user.Role = "Member";
+            _users.Setup(x => x.GetUserById(user.Id)).ReturnsAsync(user);
+            _users.Setup(x => x.UpdateUser(user.Id, It.IsAny<User>())).ReturnsAsync(true);
+
+            var result = await _service.UpdateUserRoleAsync(user.Id, "Manager");
+
+            Assert.True(result);
+            Assert.Equal("Manager", user.Role);
+            _users.Verify(x => x.UpdateUser(user.Id, It.Is<User>(u => u.Role == "Manager")), Times.Once);
+            _logs.Verify(x => x.LogAsync("USER_ROLE_UPDATED", It.Is<string>(msg => msg.Contains("Member to Manager")), user.Id, user.TenantId), Times.Once);
+        }
     }
 }

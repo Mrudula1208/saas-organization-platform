@@ -33,14 +33,14 @@
     </div>
   }
 
-  <!-- 1. Top 5 Real Dynamic KPI Cards Row -->
-  <div class="kpi-grid-row">
+  <!-- 1. Top Real Dynamic KPI Cards Row -->
+  <div class="kpi-grid-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 1.5rem;">
     <!-- Card 1: Tenants Total Revenue -->
     <div class="kpi-metric-card">
       <div class="kpi-card-header">
-        <span class="kpi-card-label">Tenants Total Revenue</span>
+        <span class="kpi-card-label">Platform Monthly Revenue</span>
         <span class="kpi-icon-badge cyan">
-          <span class="material-symbols-outlined">bar_chart</span>
+          <span class="material-symbols-outlined">payments</span>
         </span>
       </div>
       <div class="kpi-card-value">{{ tenantsTotalRevenue }}</div>
@@ -53,7 +53,7 @@
     <!-- Card 2: Top-Performing Plan -->
     <div class="kpi-metric-card">
       <div class="kpi-card-header">
-        <span class="kpi-card-label">Top-Performing Plan</span>
+        <span class="kpi-card-label">Top Subscription Tier</span>
         <span class="kpi-icon-badge blue">
           <span class="material-symbols-outlined">analytics</span>
         </span>
@@ -65,253 +65,23 @@
       </div>
     </div>
 
-    <!-- Card 3: Average Task Completion -->
+    <!-- Card 3: Tracked Organizations -->
     <div class="kpi-metric-card">
       <div class="kpi-card-header">
-        <span class="kpi-card-label">Average Task Completion</span>
+        <span class="kpi-card-label">Tracked Organizations</span>
         <span class="kpi-icon-badge purple">
-          <span class="material-symbols-outlined">task_alt</span>
+          <span class="material-symbols-outlined">corporate_fare</span>
         </span>
       </div>
-      <div class="kpi-card-value">{{ avgTaskCompletion }}</div>
+      <div class="kpi-card-value">{{ reportsRows.length }}</div>
       <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>{{ avgTaskCompletionTrends }}</span>
-      </div>
-    </div>
-
-    <!-- Card 4: Support Ticket Volume -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Support Ticket Volume</span>
-        <span class="kpi-icon-badge green">
-          <span class="material-symbols-outlined">forum</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ supportTicketVolume }}</div>
-      <div class="kpi-trend-pill" [ngClass]="supportTicketVolume === 0 ? 'positive' : 'negative'">
-        <span class="trend-arrow">{{ supportTicketVolume === 0 ? '↗' : '↘' }}</span>
-        <span>{{ supportTicketVolumeTrends }}</span>
-      </div>
-    </div>
-
-    <!-- Card 5: System Uptime -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">System Uptime</span>
-        <span class="kpi-icon-badge teal">
-          <span class="material-symbols-outlined">speed</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ systemUptime }}</div>
-      <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>{{ systemUptimeTrends }}</span>
+        <span class="trend-arrow">✓</span>
+        <span>Verified database records</span>
       </div>
     </div>
   </div>
 
-  <!-- 2. Middle Section: Dynamic Charts Side-by-Side (Compact Height) -->
-  <div class="charts-duo-grid">
-    <!-- Left: Global Project Progress Over Time (Dynamic Multi-Line SVG Chart) -->
-    <div class="analytics-card progress-curve-card">
-      <div class="card-header-flex">
-        <div>
-          <h2 class="card-main-title">Global Project Progress Over Time</h2>
-          <p class="card-sub-text">Tenants and deliverables over time</p>
-        </div>
-        <div class="chart-header-actions">
-          <button class="pill-toggle" [class.active]="activeCurveTab === 'trends'" (click)="activeCurveTab = 'trends'">
-            <span class="material-symbols-outlined" style="font-size: 0.9rem;">trending_up</span>
-            <span>Trends</span>
-          </button>
-          
-          <div class="dropdown-container">
-            <button class="pill-dropdown-btn" (click)="interactiveMenuOpen = !interactiveMenuOpen">
-              <span>{{ selectedInteractive }}</span>
-              <span class="material-symbols-outlined" style="font-size: 0.9rem;">expand_more</span>
-            </button>
-            @if (interactiveMenuOpen) {
-              <div class="filter-dropdown-menu animate-fade">
-                @for (opt of interactiveOptions; track opt) {
-                  <button class="dropdown-item" [class.selected]="opt === selectedInteractive" (click)="selectInteractive(opt, $event)">
-                    <span>{{ opt }}</span>
-                    @if (opt === selectedInteractive) {
-                      <span class="material-symbols-outlined check-icon">check</span>
-                    }
-                  </button>
-                }
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-
-      <!-- Compact SVG Multi-Line Chart with Real Gridlines -->
-      <div class="svg-multiline-container">
-        <svg viewBox="0 0 700 130" class="curve-chart-svg" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="cyanLineGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#2563EB" />
-              <stop offset="100%" stop-color="#60A5FA" />
-            </linearGradient>
-            <linearGradient id="indigoLineGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#3B82F6" />
-              <stop offset="100%" stop-color="#6366F1" />
-            </linearGradient>
-          </defs>
-
-          <!-- Dynamic Horizontal Gridlines & Y-Axis Labels -->
-          <line x1="50" y1="15" x2="680" y2="15" class="chart-gridline" />
-          <text x="40" y="19" class="chart-axis-label">{{ chartYValues[0] }}</text>
-
-          <line x1="50" y1="35" x2="680" y2="35" class="chart-gridline" />
-          <text x="40" y="39" class="chart-axis-label">{{ chartYValues[1] }}</text>
-
-          <line x1="50" y1="55" x2="680" y2="55" class="chart-gridline" />
-          <text x="40" y="59" class="chart-axis-label">{{ chartYValues[2] }}</text>
-
-          <line x1="50" y1="75" x2="680" y2="75" class="chart-gridline" />
-          <text x="40" y="79" class="chart-axis-label">{{ chartYValues[3] }}</text>
-
-          <line x1="50" y1="95" x2="680" y2="95" class="chart-gridline" />
-          <text x="40" y="99" class="chart-axis-label">{{ chartYValues[4] }}</text>
-
-          <line x1="50" y1="115" x2="680" y2="115" class="chart-baseline" />
-          <text x="40" y="119" class="chart-axis-label">{{ chartYValues[5] }}</text>
-
-          <!-- 5 Dynamic Curved Paths Generated from Real Data -->
-          <path [attr.d]="curvePath1" fill="none" stroke="url(#cyanLineGlow)" stroke-width="2.5" stroke-linecap="round" class="chart-line-path" />
-          <path [attr.d]="curvePath2" fill="none" stroke="url(#indigoLineGlow)" stroke-width="2.2" stroke-linecap="round" class="chart-line-path" />
-          <path [attr.d]="curvePath3" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" class="chart-line-path" />
-          <path [attr.d]="curvePath4" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" class="chart-line-path" />
-          <path [attr.d]="curvePath5" fill="none" stroke="#10B981" stroke-width="1.8" stroke-linecap="round" class="chart-line-path" />
-        </svg>
-
-        <!-- X-Axis Real Months -->
-        <div class="chart-xaxis-labels">
-          @for (m of monthLabels; track m) {
-            <span class="x-label">{{ m }}</span>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Right: User Productivity Scores (Dynamic Donut + Mini Bars) -->
-    <div class="analytics-card productivity-card">
-      <div class="card-header-flex">
-        <div>
-          <h2 class="card-main-title">User Productivity Scores</h2>
-          <p class="card-sub-text">User registrations & analytics</p>
-        </div>
-        <div class="chart-header-actions dropdown-container">
-          <button class="pill-dropdown-btn" (click)="productivityFilterOpen = !productivityFilterOpen">
-            <span>{{ selectedProductivityFilter }}</span>
-            <span class="material-symbols-outlined" style="font-size: 0.9rem;">expand_more</span>
-          </button>
-          @if (productivityFilterOpen) {
-            <div class="filter-dropdown-menu animate-fade">
-              @for (opt of productivityFilterOptions; track opt) {
-                <button class="dropdown-item" [class.selected]="opt === selectedProductivityFilter" (click)="selectProductivityFilter(opt, $event)">
-                  <span>{{ opt }}</span>
-                  @if (opt === selectedProductivityFilter) {
-                    <span class="material-symbols-outlined check-icon">check</span>
-                  }
-                </button>
-              }
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="productivity-body-grid">
-        <!-- Left Side: Scaled Donut Gauge with Vector SVG Centered Text (Zero Collision) -->
-        <div class="donut-and-legend-col">
-          <div class="donut-gauge-wrapper">
-            <svg viewBox="0 0 160 160" class="donut-gauge-svg">
-              <circle cx="80" cy="80" r="54" class="donut-track" />
-              <circle cx="80" cy="80" r="54" class="donut-progress"
-                      stroke-dasharray="339.29"
-                      [style.strokeDashoffset]="donutDashOffset" />
-              <!-- Native SVG Scaled Center Text: Perfectly Spaced & Vertically Aligned -->
-              <text x="80" y="70" class="svg-donut-label">User Productivity</text>
-              <text x="80" y="96" class="svg-donut-val">{{ userProductivityScore }}%</text>
-            </svg>
-          </div>
-
-          <div class="donut-legend-list">
-            <div class="legend-row">
-              <span class="legend-dot" style="background: #3B82F6;"></span>
-              <span class="legend-name">User Corp</span>
-            </div>
-            <div class="legend-row">
-              <span class="legend-dot" style="background: #60A5FA;"></span>
-              <span class="legend-name">Customer</span>
-            </div>
-            <div class="legend-row">
-              <span class="legend-dot" style="background: #8B5CF6;"></span>
-              <span class="legend-name">Partners</span>
-            </div>
-            <div class="legend-row">
-              <span class="legend-dot" style="background: #60A5FA;"></span>
-              <span class="legend-name">Platform</span>
-            </div>
-            <div class="legend-row">
-              <span class="legend-dot" style="background: #F59E0B;"></span>
-              <span class="legend-name">Others</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Side: Real Mini Bar Charts -->
-        <div class="mini-charts-col">
-          <div class="mini-chart-block">
-            <div class="mini-chart-title">Task completion rates</div>
-            <div class="mini-chart-body">
-              <div class="mini-yaxis">
-                <span>100%</span>
-                <span>80%</span>
-                <span>40%</span>
-                <span>0</span>
-              </div>
-              <div class="mini-bars-track">
-                @for (bar of taskCompletionBars; track bar.month) {
-                  <div class="mini-bar-col">
-                    <div class="mini-bar-tube">
-                      <div class="mini-bar-fill" [style.height.%]="bar.heightPercent"></div>
-                    </div>
-                    <span class="mini-bar-month">{{ bar.month }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="mini-chart-block">
-            <div class="mini-chart-title">Projects per month</div>
-            <div class="mini-chart-body">
-              <div class="mini-yaxis">
-                <span>80K</span>
-                <span>60K</span>
-                <span>40K</span>
-                <span>0</span>
-              </div>
-              <div class="mini-bars-track">
-                @for (bar of projectsPerMonthBars; track bar.month) {
-                  <div class="mini-bar-col">
-                    <div class="mini-bar-tube">
-                      <div class="mini-bar-fill" [style.height.%]="bar.heightPercent"></div>
-                    </div>
-                    <span class="mini-bar-month">{{ bar.month }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- Performance Audit Reports Table -->
 
   <!-- 3. Bottom Section: Reports Table Container -->
   <div class="analytics-card reports-table-card">

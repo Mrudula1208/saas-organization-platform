@@ -209,5 +209,43 @@ namespace SaaSPlatform.Tests
                 x => x.LogAsync("PROJECT_MEMBER_REMOVED", It.IsAny<string>(), member.UserId, tenantId),
                 Times.Once);
         }
+
+        [Fact]
+        public async Task GetAllMembersByTenant_ReturnsAllWorkspaceMembersInSingleCall()
+        {
+            var tenantId = Guid.NewGuid();
+            var project1 = CreateProject(tenantId, "Project One");
+            var project2 = CreateProject(tenantId, "Project Two");
+            var user1 = CreateUser(tenantId);
+            var user2 = CreateUser(tenantId);
+
+            _members.Setup(x => x.GetAllMembersByTenantAsync(tenantId))
+                .ReturnsAsync(new List<ProjectMember>
+                {
+                    new()
+                    {
+                        Id = Guid.NewGuid(),
+                        ProjectId = project1.Id,
+                        UserId = user1.Id,
+                        Project = project1,
+                        User = user1
+                    },
+                    new()
+                    {
+                        Id = Guid.NewGuid(),
+                        ProjectId = project2.Id,
+                        UserId = user2.Id,
+                        Project = project2,
+                        User = user2
+                    }
+                });
+
+            var result = (await _service.GetAllMembersByTenantAsync(tenantId)).ToList();
+
+            Assert.Equal(2, result.Count);
+            Assert.Contains(result, m => m.ProjectName == "Project One" && m.UserFullName == "Jane Member");
+            Assert.Contains(result, m => m.ProjectName == "Project Two" && m.UserFullName == "Jane Member");
+            _members.Verify(x => x.GetAllMembersByTenantAsync(tenantId), Times.Once);
+        }
     }
 }

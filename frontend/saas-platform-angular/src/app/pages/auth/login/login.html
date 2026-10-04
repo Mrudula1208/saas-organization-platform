@@ -110,7 +110,29 @@
           </button>
         </form>
 
-        <div style="text-align: center; margin-top: 2rem; font-size: 0.875rem; color: var(--text-secondary);">
+        <!-- Quick Demo Accounts Box for Recruiters & Testing -->
+        <div class="demo-accounts-box" style="margin-top: 1.5rem; padding: 0.85rem; background: rgba(99, 102, 241, 0.08); border: 1px dashed rgba(99, 102, 241, 0.35); border-radius: var(--radius-md);">
+          <div style="font-size: 0.72rem; font-weight: 700; color: #818CF8; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.35rem;">
+            <span class="material-symbols-outlined" style="font-size: 0.95rem;">key</span>
+            <span>Test Role Accounts (Click to Fill)</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem;">
+            <button type="button" (click)="fillCredentials('SuperAdmin')" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.35); color: #C7D2FE; padding: 0.45rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; transition: background 0.2s;">
+              ⚡ SuperAdmin
+            </button>
+            <button type="button" (click)="fillCredentials('TenantAdmin')" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.35); color: #BFDBFE; padding: 0.45rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; transition: background 0.2s;">
+              🏢 TenantAdmin
+            </button>
+            <button type="button" (click)="fillCredentials('Manager')" style="background: rgba(20, 184, 166, 0.15); border: 1px solid rgba(20, 184, 166, 0.35); color: #99F6E4; padding: 0.45rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; transition: background 0.2s;">
+              📋 Manager
+            </button>
+            <button type="button" (click)="fillCredentials('Member')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: #A7F3D0; padding: 0.45rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; transition: background 0.2s;">
+              👤 Member
+            </button>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-secondary);">
           Don't have an account?
           <a routerLink="/register-tenant" style="color: var(--primary-color); text-decoration: none; font-weight: 600; margin-left: 0.25rem;">Register Tenant</a>
         </div>

@@ -1,24 +1,17 @@
 <div class="dashboard-container animate-fade">
-  <!-- Top Header Area: Tenants Title & Filter -->
+  <!-- Top Header Area: Tenants Title -->
   <div class="dash-header">
-    <h1 class="dash-title">Tenants</h1>
-
-    <div class="filter-dropdown-container">
-      <button class="dash-filter-btn" type="button" (click)="showFilterMenu = !showFilterMenu" title="Toggle Filters">
-        <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--primary-color);">tune</span>
-        <span>{{ timeFilter }}</span>
-        <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--text-muted);">keyboard_arrow_down</span>
-      </button>
-
-      @if (showFilterMenu) {
-        <div class="dropdown-menu-pane animate-fade">
-          <button class="dropdown-item" (click)="setTimeFilter('All Filters')">All Filters</button>
-          <button class="dropdown-item" (click)="setTimeFilter('Last 30 Days')">Last 30 Days</button>
-          <button class="dropdown-item" (click)="setTimeFilter('Last 90 Days')">Last 90 Days</button>
-          <button class="dropdown-item" (click)="setTimeFilter('This Year')">This Year</button>
-        </div>
-      }
+    <div>
+      <h1 class="dash-title">Organization Tenants</h1>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">
+        Multi-tenant workspaces, domain routing, subscription plans and administrative controls
+      </p>
     </div>
+
+    <button class="btn-create-tenant-cyan" type="button" (click)="openCreateModal()">
+      <span class="material-symbols-outlined" style="font-size: 1.1rem; font-weight: 700;">add</span>
+      <span>Add Tenant</span>
+    </button>
   </div>
 
   @if (errorMessage) {
@@ -32,12 +25,12 @@
   <div class="dash-page-layout">
     <!-- LEFT MAIN COLUMN -->
     <div class="dash-main-col">
-      <!-- 5 Top KPI Metric Cards Row -->
-      <div class="kpi-row">
+      <!-- 3 Real Factual KPI Metric Cards Row -->
+      <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
         <!-- 1. Total Tenants -->
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Total Tenants</span>
+            <span class="kpi-label">Total Organizations</span>
             <div class="kpi-icon-badge cyan">
               <span class="material-symbols-outlined">corporate_fare</span>
             </div>
@@ -46,7 +39,7 @@
             <div class="kpi-value">{{ displayTotalCount | number }}</div>
             <div class="kpi-trend">
               <span class="trend-icon">↗</span>
-              <span>Live organizations</span>
+              <span>Registered workspaces</span>
             </div>
           </div>
         </div>
@@ -54,7 +47,7 @@
         <!-- 2. Active Tenants -->
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">Active Tenants</span>
+            <span class="kpi-label">Active &amp; Operational</span>
             <div class="kpi-icon-badge blue">
               <span class="material-symbols-outlined">verified</span>
             </div>
@@ -63,228 +56,24 @@
             <div class="kpi-value">{{ activeCount | number }}</div>
             <div class="kpi-trend">
               <span class="trend-icon">✓</span>
-              <span>Active &amp; verified</span>
+              <span>Active subscriptions</span>
             </div>
           </div>
         </div>
 
-        <!-- 3. New Tenants (30d) -->
+        <!-- 3. Suspended Tenants -->
         <div class="kpi-card">
           <div class="kpi-top">
-            <span class="kpi-label">New Tenants (30d)</span>
-            <div class="kpi-icon-badge teal">
-              <span class="material-symbols-outlined">person_add</span>
-            </div>
-          </div>
-          <div>
-            <div class="kpi-value">{{ newTenants30d | number }}</div>
-            <div class="kpi-trend">
-              <span class="trend-icon">↗</span>
-              <span>Created last 30d</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. Pending Approvals -->
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Pending Approvals</span>
+            <span class="kpi-label">Suspended Organizations</span>
             <div class="kpi-icon-badge amber">
-              <span class="material-symbols-outlined">pending_actions</span>
+              <span class="material-symbols-outlined">block</span>
             </div>
           </div>
           <div>
-            <div class="kpi-value">{{ pendingCount | number }}</div>
-            <div class="kpi-trend">
-              <span class="trend-icon">⏱</span>
-              <span>Awaiting review</span>
+            <div class="kpi-value" [style.color]="pendingCount > 0 ? '#EF4444' : 'var(--text-heading)'">{{ pendingCount | number }}</div>
+            <div class="kpi-trend" [style.color]="pendingCount > 0 ? '#EF4444' : 'var(--text-muted)'">
+              <span>{{ pendingCount === 0 ? 'No suspended tenants' : 'Access paused' }}</span>
             </div>
-          </div>
-        </div>
-
-        <!-- 5. Average Projects per Tenant -->
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-label">Average Projects per Tenant</span>
-            <div class="kpi-icon-badge purple">
-              <span class="material-symbols-outlined">folder</span>
-            </div>
-          </div>
-          <div>
-            <div class="kpi-value">{{ avgProjectsPerTenant }}</div>
-            <div class="kpi-trend" style="color: var(--text-muted);">
-              <span>1.0</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2 Charts Row: Tenants Growth (left) + User Registrations Donut/Bar (right) -->
-      <div class="charts-row">
-        <!-- Chart 1: Tenants Growth Over Time -->
-        <div class="dash-card">
-          <div class="dash-card-header">
-            <div>
-              <div class="card-title">Tenants Growth Over Time</div>
-              <div class="card-subtitle">Tenants and subscriptions over time</div>
-            </div>
-            <div class="filter-dropdown-container">
-              <button class="card-action-pill" type="button" (click)="showChartModeMenu = !showChartModeMenu" title="Toggle Chart View">
-                <span>{{ chartMode }}</span>
-                <span>▾</span>
-              </button>
-              @if (showChartModeMenu) {
-                <div class="dropdown-menu-pane animate-fade" style="top: 100%; right: 0;">
-                  <button class="dropdown-item" (click)="setChartMode('Interactive')">Interactive</button>
-                  <button class="dropdown-item" (click)="setChartMode('Monthly')">Monthly</button>
-                  <button class="dropdown-item" (click)="setChartMode('Cumulative')">Cumulative</button>
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="growth-chart-wrap">
-            <svg class="chart-svg" viewBox="0 0 540 230" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="tenantsCyanArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.25"/>
-                  <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0"/>
-                </linearGradient>
-                <linearGradient id="tenantsCyanStroke" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#3B82F6"/>
-                  <stop offset="70%" stop-color="#60A5FA"/>
-                  <stop offset="100%" stop-color="#2563EB"/>
-                </linearGradient>
-              </defs>
-
-              <!-- Horizontal Grid Lines -->
-              <line x1="45" y1="28" x2="520" y2="28" class="chart-grid-line"/>
-              <line x1="45" y1="58" x2="520" y2="58" class="chart-grid-line"/>
-              <line x1="45" y1="88" x2="520" y2="88" class="chart-grid-line"/>
-              <line x1="45" y1="118" x2="520" y2="118" class="chart-grid-line"/>
-              <line x1="45" y1="148" x2="520" y2="148" class="chart-grid-line"/>
-              <line x1="45" y1="178" x2="520" y2="178" class="chart-grid-line"/>
-              <line x1="45" y1="190" x2="520" y2="190" class="chart-grid-line"/>
-
-              <!-- Y-Axis Labels matching mockup (1,200 to 0) -->
-              <text x="35" y="32" text-anchor="end" class="chart-axis-text">1,200</text>
-              <text x="35" y="62" text-anchor="end" class="chart-axis-text">1,000</text>
-              <text x="35" y="92" text-anchor="end" class="chart-axis-text">800</text>
-              <text x="35" y="122" text-anchor="end" class="chart-axis-text">600</text>
-              <text x="35" y="152" text-anchor="end" class="chart-axis-text">400</text>
-              <text x="35" y="182" text-anchor="end" class="chart-axis-text">200</text>
-              <text x="35" y="194" text-anchor="end" class="chart-axis-text">0</text>
-
-              <!-- Glowing Area under Cyan Curve -->
-              <path [attr.d]="growthSvgAreaCyan" fill="url(#tenantsCyanArea)"/>
-
-              <!-- Line 1: Vibrant Cyan Curve (Top) -->
-              <path [attr.d]="growthSvgPathCyan" fill="none" stroke="url(#tenantsCyanStroke)" stroke-width="2.5" style="filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.5));"/>
-
-              <!-- Line 2: Purple / Indigo Curve (Middle) -->
-              <path [attr.d]="growthSvgPathPurple" fill="none" stroke="#8B5CF6" stroke-width="2" opacity="0.85" style="filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.4));"/>
-
-              <!-- Line 3: Amber / Gold Curve (Lower) -->
-              <path [attr.d]="growthSvgPathAmber" fill="none" stroke="#F59E0B" stroke-width="1.8" opacity="0.8" style="filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.35));"/>
-
-              <!-- X-Axis Labels matching mockup -->
-              <text x="55" y="215" text-anchor="middle" class="chart-axis-text">Jan</text>
-              <text x="132" y="215" text-anchor="middle" class="chart-axis-text">Feb</text>
-              <text x="210" y="215" text-anchor="middle" class="chart-axis-text">Mar</text>
-              <text x="288" y="215" text-anchor="middle" class="chart-axis-text">Apr</text>
-              <text x="365" y="215" text-anchor="middle" class="chart-axis-text">May</text>
-              <text x="442" y="215" text-anchor="middle" class="chart-axis-text">Jun</text>
-              <text x="515" y="215" text-anchor="middle" class="chart-axis-text">July</text>
-            </svg>
-          </div>
-        </div>
-
-        <!-- Chart 2: User Registrations & Plan Tier Donut + Bar Chart -->
-        <div class="dash-card">
-          <div class="dash-card-header">
-            <div>
-              <div class="card-title">User Registrations</div>
-              <div class="card-subtitle">User registrations &amp; analytics</div>
-            </div>
-          </div>
-
-          <!-- Top: Multi-segment Donut Chart + Legend -->
-          <div class="donut-chart-container">
-            <svg width="125" height="125" viewBox="0 0 42 42" class="donut">
-              <circle class="donut-hole" cx="21" cy="21" r="15.91549430918954" fill="transparent"></circle>
-              <circle class="donut-ring" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#1E293B" stroke-width="6"></circle>
-              <!-- Segment 1: Royal Blue (User Corp) -->
-              <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#2563EB" stroke-width="6.5" stroke-dasharray="35 65" stroke-dashoffset="25"></circle>
-              <!-- Segment 2: Sky Blue (Customer) -->
-              <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#38BDF8" stroke-width="6.5" stroke-dasharray="25 75" stroke-dashoffset="90"></circle>
-              <!-- Segment 3: Purple (Rootimes) -->
-              <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#8B5CF6" stroke-width="6.5" stroke-dasharray="20 80" stroke-dashoffset="65"></circle>
-              <!-- Segment 4: Amber (Others) -->
-              <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#F59E0B" stroke-width="6.5" stroke-dasharray="20 80" stroke-dashoffset="45"></circle>
-            </svg>
-
-            <!-- Legend Items matching mockup -->
-            <div class="donut-legend">
-              <div class="legend-row">
-                <span class="legend-dot" style="background: #2563EB;"></span>
-                <span>User Corp</span>
-              </div>
-              <div class="legend-row">
-                <span class="legend-dot" style="background: #38BDF8;"></span>
-                <span>Customer</span>
-              </div>
-              <div class="legend-row">
-                <span class="legend-dot" style="background: #8B5CF6;"></span>
-                <span>Rootimes</span>
-              </div>
-              <div class="legend-row">
-                <span class="legend-dot" style="background: #10B981;"></span>
-                <span>Customer</span>
-              </div>
-              <div class="legend-row">
-                <span class="legend-dot" style="background: #F59E0B;"></span>
-                <span>Others</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom: Dual Monthly Bar Chart matching mockup -->
-          <div class="bar-chart-container">
-            <svg class="bar-chart-svg" viewBox="0 0 280 80" preserveAspectRatio="none">
-              <!-- Y-Axis Ticks -->
-              <text x="32" y="16" text-anchor="end" class="chart-axis-text" style="font-size: 8px;">$60K</text>
-              <text x="32" y="38" text-anchor="end" class="chart-axis-text" style="font-size: 8px;">$40K</text>
-              <text x="32" y="60" text-anchor="end" class="chart-axis-text" style="font-size: 8px;">$20K</text>
-              <text x="32" y="76" text-anchor="end" class="chart-axis-text" style="font-size: 8px;">0</text>
-
-              <!-- Horizontal base line -->
-              <line x1="38" y1="74" x2="275" y2="74" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1"/>
-
-              <!-- Month 1: Jan -->
-              <rect x="52" y="52" width="6" height="22" rx="1.5" fill="#1E293B"/>
-              <rect x="60" y="38" width="6" height="36" rx="1.5" fill="#3B82F6"/>
-              <text x="59" y="86" text-anchor="middle" class="chart-axis-text" style="font-size: 8px;">Jan</text>
-
-              <!-- Month 2: Feb -->
-              <rect x="98" y="44" width="6" height="30" rx="1.5" fill="#1E293B"/>
-              <rect x="106" y="24" width="6" height="50" rx="1.5" fill="#3B82F6"/>
-              <text x="105" y="86" text-anchor="middle" class="chart-axis-text" style="font-size: 8px;">Feb</text>
-
-              <!-- Month 3: Mar -->
-              <rect x="144" y="48" width="6" height="26" rx="1.5" fill="#1E293B"/>
-              <rect x="152" y="18" width="6" height="56" rx="1.5" fill="#3B82F6"/>
-              <text x="151" y="86" text-anchor="middle" class="chart-axis-text" style="font-size: 8px;">Mar</text>
-
-              <!-- Month 4: Apr -->
-              <rect x="190" y="36" width="6" height="38" rx="1.5" fill="#1E293B"/>
-              <rect x="198" y="28" width="6" height="46" rx="1.5" fill="#3B82F6"/>
-              <text x="197" y="86" text-anchor="middle" class="chart-axis-text" style="font-size: 8px;">Apr</text>
-
-              <!-- Month 5: May -->
-              <rect x="236" y="40" width="6" height="34" rx="1.5" fill="#1E293B"/>
-              <rect x="244" y="12" width="6" height="62" rx="1.5" fill="#3B82F6"/>
-              <text x="243" y="86" text-anchor="middle" class="chart-axis-text" style="font-size: 8px;">May</text>
-            </svg>
           </div>
         </div>
       </div>

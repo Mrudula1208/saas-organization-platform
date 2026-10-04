@@ -6,29 +6,10 @@
     <span class="breadcrumb-path">Projects Workspace</span>
   </div>
 
-  <!-- Top Analytics & Controls Card Row -->
+  <!-- Top Controls Card Row -->
   <div class="top-controls-card">
-    <!-- Left: Overall Project Progress Circular Gauge -->
-    <div class="progress-gauge-block">
-      <div class="gauge-svg-wrapper">
-        <svg width="68" height="68" viewBox="0 0 80 80" class="gauge-svg">
-          <circle cx="40" cy="40" r="34" class="gauge-track" />
-          <circle cx="40" cy="40" r="34" class="gauge-fill"
-                  [style.stroke-dasharray]="circleCircumference"
-                  [style.stroke-dashoffset]="overallProgressDashOffset" />
-        </svg>
-        <div class="gauge-center-text">
-          <span class="gauge-pct">{{ overallProgress }}%</span>
-        </div>
-      </div>
-      <div class="gauge-text-block">
-        <span class="gauge-title">Overall Project Progress</span>
-        <span class="gauge-big-stat">{{ overallProgress }}%</span>
-      </div>
-    </div>
-
-    <!-- Center/Right: Search, Filter, and Create Button -->
-    <div class="filters-and-action-block">
+    <!-- Search, Filter, and Create Button -->
+    <div class="filters-and-action-block" style="width: 100%;">
       <!-- Search Input with Keyboard Chip -->
       <div class="search-input-wrapper">
         <span class="material-symbols-outlined search-icon">search</span>
@@ -134,12 +115,12 @@
 
                 <!-- Start Date -->
                 <td class="date-cell">
-                  {{ project.startDate ? (project.startDate | date:'mediumDate') : '—' }}
+                  {{ formatDisplayDate(project.startDate) }}
                 </td>
 
                 <!-- End Date -->
                 <td class="date-cell">
-                  {{ project.endDate ? (project.endDate | date:'mediumDate') : '—' }}
+                  {{ formatDisplayDate(project.endDate) }}
                 </td>
 
                 <!-- Status -->

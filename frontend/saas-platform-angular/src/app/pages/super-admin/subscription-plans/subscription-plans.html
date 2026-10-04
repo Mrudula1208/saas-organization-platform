@@ -14,12 +14,12 @@
     </div>
   }
 
-  <!-- 5 KPI Cards Row (Matching SubscriptionPlans.tsx) -->
-  <div class="kpi-row">
+  <!-- 3 Real Factual KPI Metric Cards Row -->
+  <div class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
     <!-- 1. Total Plans -->
     <div class="kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Total Plans</span>
+        <span class="kpi-label">Pricing Packages</span>
         <div class="kpi-icon-badge" style="background: rgba(99, 102, 241, 0.12); color: #6366F1;">
           <span class="material-symbols-outlined">sell</span>
         </div>
@@ -27,8 +27,8 @@
       <div>
         <div class="kpi-value">{{ totalPlans }}</div>
         <div class="kpi-trend">
-          <span class="material-symbols-outlined">north_east</span>
-          <span>{{ totalPlans }} Trends</span>
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>Defined plan tiers</span>
         </div>
       </div>
     </div>
@@ -36,41 +36,24 @@
     <!-- 2. Active Subscribers -->
     <div class="kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Active Subscribers</span>
+        <span class="kpi-label">Subscribed Workspaces</span>
         <div class="kpi-icon-badge" style="background: rgba(59, 130, 246, 0.12); color: #3B82F6;">
-          <span class="material-symbols-outlined">group</span>
+          <span class="material-symbols-outlined">corporate_fare</span>
         </div>
       </div>
       <div>
         <div class="kpi-value">{{ activeSubscribers | number }}</div>
         <div class="kpi-trend">
-          <span class="material-symbols-outlined">north_east</span>
-          <span>{{ activeSubscribers | number }} Trends</span>
+          <span class="material-symbols-outlined">group</span>
+          <span>Active organizations</span>
         </div>
       </div>
     </div>
 
-    <!-- 3. Plan Conversion Rate -->
+    <!-- 3. Plan Revenue -->
     <div class="kpi-card">
       <div class="kpi-top">
-        <span class="kpi-label">Plan Conversion Rate</span>
-        <div class="kpi-icon-badge" style="background: rgba(45, 212, 191, 0.12); color: #2DD4BF;">
-          <span class="material-symbols-outlined">percent</span>
-        </div>
-      </div>
-      <div>
-        <div class="kpi-value">{{ planConversionRate }}%</div>
-        <div class="kpi-trend">
-          <span class="material-symbols-outlined">north_east</span>
-          <span>{{ planConversionRate }}% Trends</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 4. Plan Revenue -->
-    <div class="kpi-card">
-      <div class="kpi-top">
-        <span class="kpi-label">Plan Revenue</span>
+        <span class="kpi-label">Monthly Recurring Revenue</span>
         <div class="kpi-icon-badge" style="background: rgba(16, 185, 129, 0.12); color: #10B981;">
           <span class="material-symbols-outlined">payments</span>
         </div>
@@ -78,25 +61,8 @@
       <div>
         <div class="kpi-value">${{ planRevenue | number }}</div>
         <div class="kpi-trend">
-          <span class="material-symbols-outlined">north_east</span>
-          <span>${{ planRevenue | number }} Trends</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 5. Expired Subscriptions -->
-    <div class="kpi-card">
-      <div class="kpi-top">
-        <span class="kpi-label">Expired Subscriptions</span>
-        <div class="kpi-icon-badge" style="background: rgba(245, 158, 11, 0.12); color: #F59E0B;">
-          <span class="material-symbols-outlined">schedule</span>
-        </div>
-      </div>
-      <div>
-        <div class="kpi-value">{{ expiredSubscriptions }}</div>
-        <div class="kpi-trend" [style.color]="expiredSubscriptions > 0 ? '#EF4444' : '#10B981'">
-          <span class="material-symbols-outlined">{{ expiredSubscriptions > 0 ? 'schedule' : 'check_circle' }}</span>
-          <span>{{ expiredSubscriptions }} Expired</span>
+          <span class="material-symbols-outlined">trending_up</span>
+          <span>Total active subscriptions</span>
         </div>
       </div>
     </div>
@@ -180,25 +146,20 @@
         </div>
 
         <div>
-          <!-- CTA Button: CTA Plan for Basic & Pro, CTA Now for Enterprise -->
-          <button
-            class="plan-cta-btn"
-            [class.btn-featured]="plan.name === 'Pro'"
-            [class.btn-default]="plan.name !== 'Pro'"
-            type="button"
-            (click)="togglePlanStatus(plan)"
-          >
-            {{ plan.name === 'Enterprise' ? 'CTA Now' : 'CTA Plan' }}
-          </button>
-
-          <!-- Plan Action buttons -->
-          <div class="plan-actions-footer">
+          <!-- Administrative Plan Actions -->
+          <div class="plan-actions-footer" style="margin-top: 1.25rem;">
             <button
-              class="btn-plan-action"
+              class="plan-cta-btn"
+              [class.btn-featured]="plan.name === 'Pro'"
+              [class.btn-default]="plan.name !== 'Pro'"
+              type="button"
               (click)="togglePlanStatus(plan)"
-              [title]="plan.isActive ? 'Suspend tier for new signups' : 'Activate tier for signups'"
+              [title]="plan.isActive ? 'Suspend plan tier for new signups' : 'Activate plan tier'"
             >
-              {{ plan.isActive ? 'Suspend' : 'Activate' }}
+              <span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle; margin-right: 0.25rem;">
+                {{ plan.isActive ? 'pause_circle' : 'play_circle' }}
+              </span>
+              <span>{{ plan.isActive ? 'Suspend Tier' : 'Activate Tier' }}</span>
             </button>
 
             @if (plan.name !== 'Basic' && plan.name !== 'Pro' && plan.name !== 'Enterprise') {
@@ -206,8 +167,9 @@
                 class="btn-plan-action danger"
                 (click)="deletePlan(plan.id)"
                 title="Delete custom plan tier"
+                style="margin-top: 0.5rem; width: 100%; text-align: center;"
               >
-                Delete
+                Delete Custom Tier
               </button>
             }
           </div>

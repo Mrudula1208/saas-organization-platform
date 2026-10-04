@@ -120,13 +120,18 @@ namespace SaaSPlatform.Application.Services
             var payments = await _unitOfWork.Payments.GetAllAsync(tenantId);
             var list = payments?.ToList() ?? new List<Payment>();
             var successful = list.Where(p => IsSuccessful(p.PaymentStatus)).ToList();
+            var failed = list.Where(p => IsFailed(p.PaymentStatus)).ToList();
+            var pending = list.Where(p => IsPending(p.PaymentStatus)).ToList();
+            var refunded = list.Where(p => IsRefunded(p.PaymentStatus)).ToList();
 
             return new BillingSummaryDto
             {
                 TotalPaid = successful.Sum(p => p.Amount),
                 TotalPayments = list.Count,
                 SuccessfulPayments = successful.Count,
-                FailedPayments = list.Count - successful.Count,
+                FailedPayments = failed.Count,
+                PendingPayments = pending.Count,
+                RefundedPayments = refunded.Count,
                 LastPaymentDate = successful.OrderByDescending(p => p.PaymentDate)
                     .Select(p => (DateTime?)p.PaymentDate)
                     .FirstOrDefault(),
@@ -158,9 +163,30 @@ namespace SaaSPlatform.Application.Services
                 .FirstOrDefault();
         }
 
-        private static bool IsSuccessful(string status)
+        private static bool IsSuccessful(string? status)
         {
-            return string.Equals(status, "Success", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(status)) return false;
+            return string.Equals(status, "Success", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(status, "Paid", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsFailed(string? status)
+        {
+            if (string.IsNullOrWhiteSpace(status)) return false;
+            return string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsPending(string? status)
+        {
+            if (string.IsNullOrWhiteSpace(status)) return false;
+            return string.Equals(status, "Pending", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsRefunded(string? status)
+        {
+            if (string.IsNullOrWhiteSpace(status)) return false;
+            return string.Equals(status, "Refunded", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

@@ -19,82 +19,6 @@
     </div>
   }
 
-  <!-- 1. Top 5 KPI Metric Cards Row -->
-  <div class="kpi-grid-row">
-    <!-- Card 1: Profile Completeness with Progress Bar -->
-    <div class="kpi-metric-card completeness-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Profile Completeness</span>
-        <span class="kpi-icon-badge cyan">
-          <span class="material-symbols-outlined">military_tech</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ profileCompleteness }}%</div>
-      <div class="progress-bar-track">
-        <div class="progress-bar-fill" [style.width.%]="profileCompleteness"></div>
-      </div>
-    </div>
-
-    <!-- Card 2: Active Sessions -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Active Sessions</span>
-        <span class="kpi-icon-badge blue">
-          <span class="material-symbols-outlined">devices</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ activeSessions }}</div>
-      <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>{{ activeSessionsTrends }}</span>
-      </div>
-    </div>
-
-    <!-- Card 3: Connected Apps -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Connected Apps</span>
-        <span class="kpi-icon-badge purple">
-          <span class="material-symbols-outlined">hub</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ connectedApps }}</div>
-      <div class="kpi-trend-pill negative">
-        <span class="trend-arrow">↘</span>
-        <span>{{ connectedAppsTrends }}</span>
-      </div>
-    </div>
-
-    <!-- Card 4: API Keys Active -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">API Keys Active</span>
-        <span class="kpi-icon-badge green">
-          <span class="material-symbols-outlined">key</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ apiKeysActive }}</div>
-      <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>{{ apiKeysTrends }}</span>
-      </div>
-    </div>
-
-    <!-- Card 5: Security Score -->
-    <div class="kpi-metric-card">
-      <div class="kpi-card-header">
-        <span class="kpi-card-label">Security Score</span>
-        <span class="kpi-icon-badge teal">
-          <span class="material-symbols-outlined">verified_user</span>
-        </span>
-      </div>
-      <div class="kpi-card-value">{{ securityScore }}</div>
-      <div class="kpi-trend-pill positive">
-        <span class="trend-arrow">↗</span>
-        <span>{{ securityScoreTrends }}</span>
-      </div>
-    </div>
-  </div>
 
   <!-- 2. Master 2-Column Console Layout -->
   <div class="settings-console-grid">
@@ -233,6 +157,11 @@
               <div class="settings-form-group">
                 <label class="settings-form-label" for="newPassword">New Password</label>
                 <input type="password" id="newPassword" [(ngModel)]="newPassword" name="newPassword" class="settings-text-input" placeholder="••••••••••••" />
+              </div>
+
+              <div class="settings-form-group">
+                <label class="settings-form-label" for="confirmPassword">Confirm New Password</label>
+                <input type="password" id="confirmPassword" [(ngModel)]="confirmPassword" name="confirmPassword" class="settings-text-input" placeholder="••••••••••••" />
               </div>
 
               <div class="form-submit-row">
@@ -390,11 +319,16 @@
               <span class="feed-item-time">{{ item.timeAgo }}</span>
             </div>
           </div>
+        } @empty {
+          <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-secondary); font-size: 0.85rem;">
+            <span class="material-symbols-outlined" style="font-size: 2rem; opacity: 0.4; display: block; margin-bottom: 0.5rem;">history</span>
+            No recent platform activity logged.
+          </div>
         }
       </div>
 
       <div class="feed-footer-row">
-        <a routerLink="/super-admin/system-logs" class="btn-show-all">Show all</a>
+        <a routerLink="/admin/system-logs" class="btn-show-all">Show all</a>
       </div>
     </div>
   </div>

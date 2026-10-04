@@ -21,6 +21,7 @@ namespace SaaSPlatform.Application.Interfaces
         Task<bool> DeleteUser(Guid Id);
         Task<User> InviteUserAsync(Guid tenantId, InviteUserDto dto);
         Task<bool> ToggleUserStatusAsync(Guid Id, bool isActive);
+        Task<bool> UpdateUserRoleAsync(Guid userId, string newRole);
         Task<bool> ChangePasswordAsync(Guid userId, ChangePasswordDto dto);
         Task<bool> UpdateProfileAsync(Guid userId, UpdateProfileDto dto);
         Task<UserProfileDto?> GetProfileAsync(Guid userId);

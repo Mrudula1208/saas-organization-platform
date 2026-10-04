@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TenantService } from '../../../core/services/tenant';
 import { BillingService } from '../../../core/services/billing';
 import { Tenant } from '../../../models/tenant.model';
-import { getErrorMessage } from '../../../core/helpers';
+import { getErrorMessage, resolveTenantPlan } from '../../../core/helpers';
 
 export interface MonthlyBarData {
   month: string;
@@ -12,9 +12,6 @@ export interface MonthlyBarData {
   x: number;
   baseY: number;
   baseH: number;
-  projY: number;
-  projH: number;
-  hasProjectionLabel: boolean;
 }
 
 export interface EarningTenantItem {
@@ -41,10 +38,16 @@ export class Revenue implements OnInit {
 
   highestEarningTenants: EarningTenantItem[] = [];
   monthlyBars: MonthlyBarData[] = [];
+  yTicks: number[] = [100, 75, 50, 25, 0];
 
-  isProjectMode = true;
   isLoading = true;
   errorMessage = '';
+
+  private readonly planPriceMap: Record<string, number> = {
+    'Basic': 15,
+    'Pro': 45,
+    'Enterprise': 180
+  };
 
   constructor(
     private tenantService: TenantService,
@@ -61,46 +64,45 @@ export class Revenue implements OnInit {
     this.errorMessage = '';
 
     this.tenantService.getAll(1, 100).subscribe({
-      next: (res) => {
-        const tenants: Tenant[] = res.data || [];
-        this.activeSubscribers = res.totalCount;
+      next: (res: any) => {
+        const rawList = res?.data ?? res?.Data ?? (Array.isArray(res) ? res : []);
+        const tenants: Tenant[] = (Array.isArray(rawList) ? rawList : []).map(t => ({
+          ...t,
+          plan: resolveTenantPlan(t)
+        }));
+        this.activeSubscribers = tenants.filter(t => t.isActive !== false && t.status !== 'Suspended').length;
 
-        // Dynamic MRR sum
-        this.mrr = tenants.reduce((sum, t) => sum + (Number(t.monthlyRevenue) || 0), 0);
+        // Dynamic MRR sum based on verified tenant subscriptions
+        this.mrr = tenants
+          .filter(t => t.isActive !== false && t.status !== 'Suspended')
+          .reduce((sum, t) => {
+            const explicit = Number(t.monthlyRevenue);
+            if (explicit > 0) return sum + explicit;
+            return sum + (this.planPriceMap[t.plan || 'Basic'] || 15);
+          }, 0);
+
         this.arpu = this.activeSubscribers > 0 ? Math.round(this.mrr / this.activeSubscribers) : 0;
         this.annualRecurringRevenue = this.mrr * 12;
 
-        // Benchmark portfolio from reference mockup
-        const benchmarkTenants: EarningTenantItem[] = [
-          { id: 'bm-1', name: 'Tenant Name', initials: 'AC', plan: 'Pro', activeProjects: 20, monthlyRevenue: 45000 },
-          { id: 'bm-2', name: 'Tenant Corp', initials: 'TC', plan: 'Unlimited', activeProjects: 13, monthlyRevenue: 32100 },
-          { id: 'bm-3', name: 'Tenant Corp', initials: 'TC', plan: 'Pro', activeProjects: 12, monthlyRevenue: 32100 },
-          { id: 'bm-4', name: 'Tenant Name', initials: 'AC', plan: 'Plan', activeProjects: 8, monthlyRevenue: 23000 },
-          { id: 'bm-5', name: 'Tenant Corp', initials: 'TC', plan: 'Basic', activeProjects: 8, monthlyRevenue: 18000 },
-          { id: 'bm-6', name: 'Tenant Name', initials: 'AC', plan: 'Basic', activeProjects: 4, monthlyRevenue: 15500 },
-          { id: 'bm-7', name: 'Tenant Corp', initials: 'TC', plan: 'Plan', activeProjects: 5, monthlyRevenue: 32100 },
-        ];
+        // Map ONLY real tenants from database, ordered by actual monthly revenue
+        this.highestEarningTenants = tenants
+          .map((t) => {
+            const rev = Number(t.monthlyRevenue) > 0
+              ? Number(t.monthlyRevenue)
+              : (this.planPriceMap[t.plan || 'Basic'] || 15);
+            return {
+              id: t.id,
+              name: t.name || 'Tenant Workspace',
+              initials: t.name ? t.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'TW',
+              plan: t.plan || 'Basic',
+              activeProjects: Number(t.projectsCount) || 0,
+              monthlyRevenue: rev
+            };
+          })
+          .sort((a, b) => b.monthlyRevenue - a.monthlyRevenue);
 
-        // Map real tenants from database
-        const realTenants: EarningTenantItem[] = tenants.map((t, idx) => ({
-          id: t.id,
-          name: t.name || 'Tenant Name',
-          initials: t.name ? t.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'TB',
-          plan: t.plan || (idx % 2 === 0 ? 'Pro' : 'Basic'),
-          activeProjects: Number(t.projectsCount) || (idx === 0 ? 20 : 12),
-          monthlyRevenue: Number(t.monthlyRevenue) > 0 ? Number(t.monthlyRevenue) : 45000
-        }));
-
-        // Merge real tenants with reference portfolio so all 7 top earners are always visible
-        const combined = [...realTenants];
-        for (const bm of benchmarkTenants) {
-          if (combined.length >= 7) break;
-          combined.push(bm);
-        }
-        this.highestEarningTenants = combined.sort((a, b) => b.monthlyRevenue - a.monthlyRevenue);
-
-        // Build 10-month SVG bar data (Jan to Nov matching image)
-        this.buildMonthlyBars(this.mrr);
+        // Build authentic 6-month historical monthly revenue timeline
+        this.buildMonthlyBars(tenants);
         this.isLoading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();
@@ -114,36 +116,55 @@ export class Revenue implements OnInit {
     });
   }
 
-  toggleProjectMode() {
-    this.isProjectMode = !this.isProjectMode;
-    this.cdr.markForCheck();
-    this.cdr.detectChanges();
-  }
+  private buildMonthlyBars(tenants: Tenant[]) {
+    const now = new Date();
+    const months: { label: string; year: number; monthIdx: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        label: d.toLocaleString('en-US', { month: 'short' }),
+        year: d.getFullYear(),
+        monthIdx: d.getMonth()
+      });
+    }
 
-  private buildMonthlyBars(mrr: number) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Aug', 'Sep', 'Oct', 'Nov'];
-    // Scale percentages: Jan=28%, Feb=38%, Mar=48%, Apr=42%, May=54%, Jun=62%, Aug=70%, Sep=78%, Oct=86%, Nov=92%
-    const baseScales = [28, 38, 48, 42, 54, 62, 70, 78, 86, 92];
-    const projScales = [0, 0, 0, 0, 0, 18, 22, 26, 30, 32];
+    // Calculate real monthly revenue per month
+    const monthlyAmounts = months.map(m => {
+      // Sum revenue of all tenants that were created on or before this month and active
+      const activeInMonth = tenants.filter(t => {
+        if (!t.createdAt) return false;
+        const d = new Date(t.createdAt);
+        return (d.getFullYear() < m.year) || (d.getFullYear() === m.year && d.getMonth() <= m.monthIdx);
+      });
+      return activeInMonth.reduce((sum, t) => {
+        const explicit = Number(t.monthlyRevenue);
+        if (explicit > 0) return sum + explicit;
+        return sum + (this.planPriceMap[t.plan || 'Basic'] || 15);
+      }, 0);
+    });
+
+    const maxVal = Math.max(50, ...monthlyAmounts);
+    const ceiling = Math.ceil(maxVal / 25) * 25;
+    this.yTicks = [ceiling, Math.round(ceiling * 0.75), Math.round(ceiling * 0.5), Math.round(ceiling * 0.25), 0];
+
     const chartZeroY = 210;
-    const maxHeightPx = 185;
+    const maxHeightPx = 175;
+    const startX = 70;
+    const stepX = 95;
 
     this.monthlyBars = months.map((m, idx) => {
-      const x = 65 + idx * 55;
-      const baseH = Math.round((baseScales[idx] / 100) * maxHeightPx);
+      const amount = monthlyAmounts[idx];
+      const ratio = ceiling > 0 ? amount / ceiling : 0;
+      const baseH = Math.max(4, Math.round(ratio * maxHeightPx));
       const baseY = chartZeroY - baseH;
-      const projH = Math.round((projScales[idx] / 100) * maxHeightPx);
-      const projY = baseY - projH;
+      const x = startX + idx * stepX;
 
       return {
-        month: m,
-        amount: Math.round(mrr > 0 ? (mrr * (baseScales[idx] / 100) * 10) : (baseScales[idx] * 5000)),
+        month: m.label,
+        amount,
         x,
         baseY,
-        baseH,
-        projY,
-        projH,
-        hasProjectionLabel: idx >= 5 // Projection label on Jun, Aug, Sep, Oct, Nov
+        baseH
       };
     });
   }
