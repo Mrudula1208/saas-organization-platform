@@ -15,10 +15,12 @@ namespace SaaSPlatform.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly ITokenBlacklistService? _blacklistService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, ITokenBlacklistService? blacklistService = null)
         {
             _authService = authService;
+            _blacklistService = blacklistService;
         }
 
         [HttpPost("login")]
@@ -122,6 +124,21 @@ namespace SaaSPlatform.API.Controllers
             {
                 await _authService.LogoutAsync(userId.Value);
             }
+
+            // Immediately revoke the access token in memory so it cannot be reused
+            if (_blacklistService != null)
+            {
+                var authHeader = Request.Headers["Authorization"].FirstOrDefault();
+                var rawToken = authHeader?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true
+                    ? authHeader.Substring(7).Trim()
+                    : Request.Query["access_token"].FirstOrDefault() ?? Request.Query["token"].FirstOrDefault();
+
+                if (!string.IsNullOrEmpty(rawToken))
+                {
+                    _blacklistService.BlacklistToken(rawToken);
+                }
+            }
+
             return Ok(new { success = true, message = "Logged out successfully." });
         }
     }

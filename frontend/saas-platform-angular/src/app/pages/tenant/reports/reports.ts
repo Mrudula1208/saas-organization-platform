@@ -5,7 +5,7 @@ import { RouterModule } from '@angular/router';
 import { ReportService } from '../../../core/services/report';
 import { ProjectService } from '../../../core/services/project';
 import { Auth } from '../../../core/services/auth';
-import { triggerServerDownload } from '../../../core/helpers';
+import { triggerServerDownload, formatRelativeTime, isDateSet } from '../../../core/helpers';
 import { TenantReportData } from '../../../models/report.model';
 import { Project } from '../../../models/project.model';
 
@@ -27,20 +27,10 @@ export interface ReportRow {
   subText: string;
   stating: string;
   lastUsed: string;
-  monthlyRevenue: string;
+  progressPercent: number;
   status: string;
   statusType: 'warning' | 'info' | 'success';
   selected?: boolean;
-}
-
-export interface ActivityItem {
-  id: number;
-  title: string;
-  subtitle: string;
-  timeAgo: string;
-  icon: string;
-  iconBg: string;
-  iconColor: string;
 }
 
 @Component({
@@ -52,9 +42,9 @@ export interface ActivityItem {
 })
 export class Reports implements OnInit {
   // Top breadcrumb & filters
-  dateRangeStart = '2023-06-13';
-  dateRangeEnd = '2023-08-13';
-  dateRangeDisplay = 'Jun 13, 2023 → Aug 13, 2023';
+  dateRangeStart = '';
+  dateRangeEnd = '';
+  dateRangeDisplay = 'Last 6 Months (Workspace Delivery)';
   showDatePicker = false;
 
   selectedProjectId = '';
@@ -69,14 +59,15 @@ export class Reports implements OnInit {
 
   // Chart data
   monthlyStackedBars: MonthlyStackedBar[] = [];
-  productivityScore = 50;
-  completionRate = 78;
+  productivityScore = '0.0';
+  rawProductivity = 0;
+  completionRate = 0;
 
   // Radial Gauges (Circumference calculation for r = 45 -> c = 282.7, semicircle = 141.4)
   readonly gaugeCircumference = 141.4;
 
   get productivityStrokeDashoffset(): number {
-    const fraction = Math.min(Math.max(this.productivityScore / 100, 0), 1);
+    const fraction = Math.min(Math.max(this.rawProductivity / 10, 0), 1);
     return this.gaugeCircumference * (1 - fraction);
   }
 
@@ -85,131 +76,12 @@ export class Reports implements OnInit {
     return this.gaugeCircumference * (1 - fraction);
   }
 
-  // Reports Table
-  reportsTableData: ReportRow[] = [
-    {
-      id: 'rep-1',
-      name: 'Acme Corp',
-      avatarText: 'AC',
-      subText: 'Tenant Created',
-      stating: 'Production Staged',
-      lastUsed: '1 month ago',
-      monthlyRevenue: '$345,100',
-      status: 'Awaiting Review',
-      statusType: 'warning',
-      selected: false
-    },
-    {
-      id: 'rep-2',
-      name: 'Acme Corp',
-      avatarText: 'AC',
-      subText: 'Design System Delivery',
-      stating: 'Tier Upgraded',
-      lastUsed: '7 days ago',
-      monthlyRevenue: '$345,100',
-      status: 'Upgraded',
-      statusType: 'info',
-      selected: false
-    },
-    {
-      id: 'rep-3',
-      name: 'Global UI Module',
-      avatarText: 'GM',
-      subText: 'Sprint Deliverable',
-      stating: 'Production Staged',
-      lastUsed: '2 weeks ago',
-      monthlyRevenue: '$180,400',
-      status: 'Upgraded',
-      statusType: 'info',
-      selected: false
-    },
-    {
-      id: 'rep-4',
-      name: 'Enterprise Sync Engine',
-      avatarText: 'ES',
-      subText: 'Worker Daemon',
-      stating: 'Core Migration',
-      lastUsed: '3 days ago',
-      monthlyRevenue: '$420,000',
-      status: 'Active',
-      statusType: 'success',
-      selected: false
-    },
-    {
-      id: 'rep-5',
-      name: 'Mobile Client Gateway',
-      avatarText: 'MG',
-      subText: 'GraphQL Adapter',
-      stating: 'Security Verified',
-      lastUsed: 'Yesterday',
-      monthlyRevenue: '$95,500',
-      status: 'Active',
-      statusType: 'success',
-      selected: false
-    }
-  ];
+  // Reports Table (Loaded dynamically from workspace projects)
+  reportsTableData: ReportRow[] = [];
 
   selectAll = false;
   currentPage = 1;
-  totalPages = 3;
-
-  // Right Column: Recent Activity Feed
-  activityFeed: ActivityItem[] = [
-    {
-      id: 1,
-      title: 'Acme Corp Tenant Created',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-      icon: 'business',
-      iconBg: 'rgba(37, 99, 235, 0.15)',
-      iconColor: '#2563EB'
-    },
-    {
-      id: 2,
-      title: 'User registered',
-      subtitle: 'User registered at K586385',
-      timeAgo: '2 months ago',
-      icon: 'person',
-      iconBg: 'rgba(59, 130, 246, 0.15)',
-      iconColor: '#3B82F6'
-    },
-    {
-      id: 3,
-      title: 'Plan upgraded',
-      subtitle: 'Acme upgraded at $375,100',
-      timeAgo: '2 months ago',
-      icon: 'trending_up',
-      iconBg: 'rgba(168, 85, 247, 0.15)',
-      iconColor: '#A855F7'
-    },
-    {
-      id: 4,
-      title: 'Plan upgraded',
-      subtitle: 'User registered at $385931',
-      timeAgo: '2 months ago',
-      icon: 'verified',
-      iconBg: 'rgba(16, 185, 129, 0.15)',
-      iconColor: '#10B981'
-    },
-    {
-      id: 5,
-      title: 'Plan upgraded',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-      icon: 'rocket_launch',
-      iconBg: 'rgba(59, 130, 246, 0.15)',
-      iconColor: '#3B82F6'
-    },
-    {
-      id: 6,
-      title: 'Plan upgraded',
-      subtitle: 'Acme Corp Tenant Created',
-      timeAgo: '2 months ago',
-      icon: 'workspace_premium',
-      iconBg: 'rgba(37, 99, 235, 0.15)',
-      iconColor: '#2563EB'
-    }
-  ];
+  totalPages = 1;
 
   constructor(
     private reportService: ReportService,
@@ -236,23 +108,26 @@ export class Reports implements OnInit {
       next: (res) => {
         this.projectsList = res.data || [];
         if (this.projectsList.length > 0) {
-          this.reportsTableData = this.projectsList.map((p, idx) => ({
+          this.reportsTableData = this.projectsList.map((p) => ({
             id: p.id,
             name: p.name,
             avatarText: (p.name || 'PR').substring(0, 2).toUpperCase(),
-            subText: p.description || 'Active Workspace',
-            stating: p.status || 'Active',
-            lastUsed: 'Recently',
-            monthlyRevenue: '$' + ((idx + 1) * 45000).toLocaleString(),
+            subText: p.priority ? `${p.priority} Priority` : 'Workspace Deliverable',
+            stating: p.description ? (p.description.length > 30 ? p.description.slice(0, 30) + '...' : p.description) : 'In Progress',
+            lastUsed: isDateSet(p.startDate) ? formatRelativeTime(p.startDate) : 'Not set',
+            progressPercent: p.progress || 0,
             status: p.status || 'Active',
-            statusType: 'success' as const,
+            statusType: (p.status === 'Completed' ? 'success' : 'info') as 'success' | 'info',
             selected: false
           }));
+        } else {
+          this.reportsTableData = [];
         }
         this.cdr.markForCheck();
       },
       error: () => {
-        // Fallback gracefully
+        this.reportsTableData = [];
+        this.cdr.markForCheck();
       }
     });
   }
@@ -265,26 +140,19 @@ export class Reports implements OnInit {
     this.reportService.getTenantReport().subscribe({
       next: (data: TenantReportData) => {
         this.buildStackedChart(data);
-        if (data.completionRate !== undefined && data.completionRate > 0) {
-          this.completionRate = Math.round(data.completionRate);
-        } else {
-          this.completionRate = 78;
-        }
-
-        if (data.avgTasksPerMember && data.avgTasksPerMember > 0) {
-          this.productivityScore = Math.min(Math.round(data.avgTasksPerMember * 10), 100);
-        } else {
-          this.productivityScore = 50;
-        }
-
+        this.completionRate = Math.round(data.completionRate || 0);
+        const avgTasks = data.avgTasksPerMember || 0;
+        this.productivityScore = avgTasks.toFixed(1);
+        this.rawProductivity = avgTasks;
         this.isLoading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       },
       error: () => {
         this.buildDefaultStackedChart();
-        this.completionRate = 78;
-        this.productivityScore = 50;
+        this.completionRate = 0;
+        this.productivityScore = '0.0';
+        this.rawProductivity = 0;
         this.isLoading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();
@@ -293,36 +161,53 @@ export class Reports implements OnInit {
   }
 
   private buildStackedChart(data: TenantReportData) {
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'May'];
-    const mockBaseline = [
-      { complete: 200, active: 150, pending: 100 },
-      { complete: 380, active: 250, pending: 140 },
-      { complete: 520, active: 280, pending: 160 },
-      { complete: 700, active: 310, pending: 190 },
-      { complete: 780, active: 320, pending: 200 },
-      { complete: 620, active: 300, pending: 180 },
-      { complete: 790, active: 330, pending: 210 },
-      { complete: 680, active: 290, pending: 190 },
-      { complete: 850, active: 350, pending: 220 }
-    ];
+    const now = new Date();
+    const months: { name: string; year: number; month: number }[] = [];
+    const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
 
-    const maxChartValue = 1420;
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        name: monthFormatter.format(d),
+        year: d.getFullYear(),
+        month: d.getMonth() + 1
+      });
+    }
 
-    this.monthlyStackedBars = monthNames.map((month, idx) => {
-      const base = mockBaseline[idx % mockBaseline.length];
-      const total = base.complete + base.active + base.pending;
+    const createdStats = data?.monthlyTasksCreated || [];
+    const completedStats = data?.monthlyTasksCompleted || [];
+    const projectStats = data?.monthlyProjects || [];
+
+    let maxFound = 10;
+    const computedBars = months.map(({ name, year, month }) => {
+      const createdItem = createdStats.find(s => s.year === year && s.month === month);
+      const completedItem = completedStats.find(s => s.year === year && s.month === month);
+      const projItem = projectStats.find(s => s.year === year && s.month === month);
+
+      const complete = completedItem?.count || 0;
+      const active = createdItem?.count || 0;
+      const pending = projItem?.count || 0;
+      const total = complete + active + pending;
+
+      if (total > maxFound) maxFound = total;
 
       return {
-        month,
-        complete: base.complete,
-        active: base.active,
-        pending: base.pending,
-        total,
-        completePercent: Math.round((base.complete / maxChartValue) * 100),
-        activePercent: Math.round((base.active / maxChartValue) * 100),
-        pendingPercent: Math.round((base.pending / maxChartValue) * 100)
+        month: name,
+        complete,
+        active,
+        pending,
+        total
       };
     });
+
+    const scaleMax = Math.max(maxFound, 10);
+
+    this.monthlyStackedBars = computedBars.map(b => ({
+      ...b,
+      completePercent: Math.round((b.complete / scaleMax) * 100),
+      activePercent: Math.round((b.active / scaleMax) * 100),
+      pendingPercent: Math.round((b.pending / scaleMax) * 100)
+    }));
   }
 
   private buildDefaultStackedChart() {
@@ -330,7 +215,6 @@ export class Reports implements OnInit {
   }
 
   onProjectFilterChange() {
-    // Re-filter or update reports
     if (this.selectedProjectId) {
       const selected = this.projectsList.find(p => p.id === this.selectedProjectId);
       if (selected) {
@@ -339,20 +223,20 @@ export class Reports implements OnInit {
             id: selected.id,
             name: selected.name,
             avatarText: selected.name.slice(0, 2).toUpperCase(),
-            subText: selected.priority + ' Priority',
-            stating: selected.description ? selected.description.slice(0, 25) + '...' : 'In Progress',
-            lastUsed: 'Active Now',
-            monthlyRevenue: '$' + (Math.round(selected.progress * 1500 + 45000)).toLocaleString(),
+            subText: selected.priority ? `${selected.priority} Priority` : 'Workspace Deliverable',
+            stating: selected.description ? (selected.description.length > 30 ? selected.description.slice(0, 30) + '...' : selected.description) : 'In Progress',
+            lastUsed: isDateSet(selected.startDate) ? formatRelativeTime(selected.startDate) : 'Not set',
+            progressPercent: selected.progress || 0,
             status: selected.status || 'Active',
-            statusType: selected.status === 'Completed' ? 'success' : 'info',
+            statusType: (selected.status === 'Completed' ? 'success' : 'info') as 'success' | 'info',
             selected: false
           }
         ];
+        this.cdr.markForCheck();
         return;
       }
     }
-    // Reset to default sample rows
-    this.loadReport();
+    this.loadProjects();
   }
 
   applyDateRange(start: string, end: string) {

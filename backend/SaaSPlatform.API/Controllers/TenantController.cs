@@ -58,8 +58,15 @@ namespace SaaSPlatform.API.Controllers
 
         // Tenant settings: the tenant id always comes from the JWT, never from the request.
         [HttpGet("settings")]
+        [Authorize(Roles = "TenantAdmin")]
         public async Task<ActionResult> GetSettings()
         {
+            var role = User.GetRole();
+            if (!string.Equals(role, "TenantAdmin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
+
             var tenantId = User.GetTenantId();
             if (tenantId == null)
             {
@@ -165,21 +172,19 @@ namespace SaaSPlatform.API.Controllers
                     }
                 }
 
-                // TenantAdmins cannot change the active status; only SuperAdmins can.
-                bool applyStatus = dto.IsActive;
-                if (!User.IsSuperAdmin())
+                var existingTenant = await _tenantService.GetByIdAsync(Id);
+                if (existingTenant == null)
                 {
-                    var existing = await _tenantService.GetByIdAsync(Id);
-                    if (existing == null)
-                    {
-                        return NotFound(new { success = false, message = "Tenant not found." });
-                    }
-                    applyStatus = existing.IsActive;
+                    return NotFound(new { success = false, message = "Tenant not found." });
                 }
+
+                // TenantAdmins cannot change the active status; only SuperAdmins can.
+                bool applyStatus = User.IsSuperAdmin() ? dto.IsActive : existingTenant.IsActive;
 
                 var tenant = new Tenant
                 {
                     Name = dto.Name,
+                    Domain = dto.Domain ?? string.Empty,
                     ContactEmail = dto.ContactEmail,
                     ContactPhone = dto.ContactPhone,
                     IsActive = applyStatus
@@ -191,10 +196,13 @@ namespace SaaSPlatform.API.Controllers
                     return NotFound(new { success = false, message = "Tenant not found." });
                 }
 
-                // SuperAdmins can change the subscription plan
+                // SuperAdmins can change the subscription plan, only when the plan tier actually changes
                 if (User.IsSuperAdmin() && dto.SubscriptionPlanId.HasValue && dto.SubscriptionPlanId.Value != Guid.Empty)
                 {
-                    await _tenantService.ChangePlanAsync(Id, dto.SubscriptionPlanId.Value, User.GetUserId());
+                    if (existingTenant.SubscriptionPlanId != dto.SubscriptionPlanId.Value)
+                    {
+                        await _tenantService.ChangePlanAsync(Id, dto.SubscriptionPlanId.Value, User.GetUserId());
+                    }
                 }
 
                 return Ok(new { success = true, message = "Tenant updated successfully." });

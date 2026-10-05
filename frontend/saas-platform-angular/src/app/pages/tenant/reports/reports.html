@@ -95,14 +95,14 @@
         <div class="analytics-card projects-progress-card">
           <div class="card-header-between">
             <div>
-              <h2 class="chart-card-title">Projects Progress</h2>
-              <div class="chart-card-sub">Projects and milestones completed over time</div>
+              <h2 class="chart-card-title">Task Delivery &amp; Sprint Execution</h2>
+              <div class="chart-card-sub">Monthly sprint tasks completed, in progress and pending over time</div>
             </div>
 
             <!-- Legend Dots -->
             <div class="chart-legend-row">
-              <span class="legend-item"><span class="legend-dot complete-dot"></span> Complete</span>
-              <span class="legend-item"><span class="legend-dot active-dot"></span> Active</span>
+              <span class="legend-item"><span class="legend-dot complete-dot"></span> Completed</span>
+              <span class="legend-item"><span class="legend-dot active-dot"></span> In Progress</span>
               <span class="legend-item"><span class="legend-dot pending-dot"></span> Pending</span>
             </div>
           </div>
@@ -111,12 +111,11 @@
           <div class="bar-chart-wrapper">
             <!-- Left Y-Axis Scale Labels -->
             <div class="y-axis-labels">
-              <span>1,200</span>
-              <span>1,000</span>
-              <span>800</span>
-              <span>60k</span>
-              <span>40k</span>
-              <span>20k</span>
+              <span>50</span>
+              <span>40</span>
+              <span>30</span>
+              <span>20</span>
+              <span>10</span>
               <span>0</span>
             </div>
 
@@ -178,11 +177,12 @@
                 <div class="gauge-center-value">{{ productivityScore }}</div>
               </div>
 
-              <!-- Legend -->
+              <!-- Stat Context -->
               <div class="gauge-legend-list">
-                <div class="g-legend-row"><span class="legend-dot cyan-dot"></span> High Velocity</div>
-                <div class="g-legend-row"><span class="legend-dot blue-dot"></span> Steady Pace</div>
-                <div class="g-legend-row"><span class="legend-dot navy-dot"></span> Baseline</div>
+                <div class="g-legend-row">
+                  <span class="material-symbols-outlined" style="font-size: 1rem; color: var(--primary-color);">task_alt</span>
+                  <span>Tasks / member</span>
+                </div>
               </div>
             </div>
           </div>
@@ -229,8 +229,8 @@
       <div class="analytics-card reports-table-card">
         <div class="card-header-between" style="margin-bottom: 1.25rem;">
           <div>
-            <h2 class="chart-card-title">Reports</h2>
-            <div class="chart-card-sub">Performance metrics and project revenue breakdown</div>
+            <h2 class="chart-card-title">Project Deliverables Report</h2>
+            <div class="chart-card-sub">Performance metrics and project deliverable progress</div>
           </div>
 
           <!-- Table Pagination Control -->
@@ -250,12 +250,11 @@
           <table class="reports-data-table">
             <thead>
               <tr>
-                <th>Project / Tenant</th>
-                <th>Stage</th>
-                <th>Last Updated</th>
-                <th>Monthly Revenue</th>
+                <th>Project Deliverable</th>
+                <th>Scope Description</th>
+                <th>Timeline</th>
+                <th>Completion Progress</th>
                 <th>Status</th>
-                <th style="width: 40px;"></th>
               </tr>
             </thead>
             <tbody>
@@ -274,17 +273,25 @@
                     <span class="stating-pill">{{ row.stating }}</span>
                   </td>
                   <td class="cell-date">{{ row.lastUsed }}</td>
-                  <td class="cell-revenue">{{ row.monthlyRevenue }}</td>
+                  <td style="min-width: 140px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <div style="flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 9999px; overflow: hidden;">
+                        <div style="height: 100%; background: #06B6D4; border-radius: 9999px;" [style.width.%]="row.progressPercent"></div>
+                      </div>
+                      <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-heading);">{{ row.progressPercent }}%</span>
+                    </div>
+                  </td>
                   <td>
                     <span class="status-pill status-{{ row.statusType }}">
                       <span class="status-live-dot"></span>
                       {{ row.status }}
                     </span>
                   </td>
-                  <td>
-                    <button class="row-menu-btn" title="More options">
-                      <span class="material-symbols-outlined">more_horiz</span>
-                    </button>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    No projects found for the selected filter.
                   </td>
                 </tr>
               }
@@ -293,30 +300,6 @@
         </div>
       </div>
 
-    </div>
-
-    <!-- RIGHT SIDEBAR: Recent Activity Feed (26%) -->
-    <div class="analytics-card activity-feed-card">
-      <h2 class="activity-feed-title">Recent Activity Feed</h2>
-
-      <div class="activity-items-stack">
-        @for (item of activityFeed; track item.id) {
-          <div class="feed-item-row">
-            <div class="feed-icon-circle" [style.background]="item.iconBg" [style.color]="item.iconColor">
-              <span class="material-symbols-outlined">{{ item.icon }}</span>
-            </div>
-            <div class="feed-content-col">
-              <span class="feed-item-title">{{ item.title }}</span>
-              <span class="feed-item-sub">{{ item.subtitle }}</span>
-              <span class="feed-item-time">{{ item.timeAgo }}</span>
-            </div>
-          </div>
-        }
-      </div>
-
-      <div class="feed-footer-row">
-        <a routerLink="/tenant/dashboard" class="btn-show-all">Show all</a>
-      </div>
     </div>
 
   </div>

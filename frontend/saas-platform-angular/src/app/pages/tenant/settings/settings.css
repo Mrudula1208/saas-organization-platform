@@ -193,18 +193,10 @@
   font-size: 1.15rem;
 }
 
-/* MAIN 2-COLUMN LAYOUT: Content (74%) + Right Activity Feed (26%) */
+/* MAIN SETTINGS LAYOUT */
 .settings-main-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-@media (max-width: 1200px) {
-  .settings-main-layout {
-    grid-template-columns: 1fr;
-  }
+  display: block;
+  width: 100%;
 }
 
 .settings-content-col {

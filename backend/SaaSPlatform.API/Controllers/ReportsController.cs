@@ -9,7 +9,7 @@ namespace SaaSPlatform.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [Authorize(Roles = "SuperAdmin,TenantAdmin")]
     public class ReportsController : ControllerBase
     {
         private readonly IReportService _reportService;
@@ -30,6 +30,7 @@ namespace SaaSPlatform.API.Controllers
         }
 
         [HttpGet("admin-dashboard")]
+        [HttpGet("admin/dashboard")]
         [Authorize(Roles = "SuperAdmin")]
         public async Task<IActionResult> GetAdminDashboard()
         {

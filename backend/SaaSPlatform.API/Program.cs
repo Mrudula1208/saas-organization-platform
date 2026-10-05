@@ -64,6 +64,8 @@ namespace SaaSPlatform.API
             builder.Services.AddScoped<IProjectService, ProjectService>();
 
             // 🔐 Register New Services
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSingleton<ITokenBlacklistService, TokenBlacklistService>();
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<ISystemLogRepository, SystemLogRepository>();
 
@@ -124,6 +126,23 @@ namespace SaaSPlatform.API
                             if (!string.IsNullOrEmpty(accessToken))
                             {
                                 context.Token = accessToken;
+                            }
+                            return Task.CompletedTask;
+                        },
+                        OnTokenValidated = context =>
+                        {
+                            var blacklistService = context.HttpContext.RequestServices.GetService<ITokenBlacklistService>();
+                            if (blacklistService != null)
+                            {
+                                var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+                                var rawToken = authHeader?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true
+                                    ? authHeader.Substring(7).Trim()
+                                    : context.Request.Query["access_token"].FirstOrDefault() ?? context.Request.Query["token"].FirstOrDefault();
+
+                                if (!string.IsNullOrEmpty(rawToken) && blacklistService.IsTokenBlacklisted(rawToken))
+                                {
+                                    context.Fail("This token has been revoked.");
+                                }
                             }
                             return Task.CompletedTask;
                         }

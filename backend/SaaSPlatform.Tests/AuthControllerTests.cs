@@ -129,5 +129,22 @@ namespace SaaSPlatform.Tests
             Assert.True(AsJson(ok.Value).GetProperty("success").GetBoolean());
             _auth.Verify(x => x.LogoutAsync(userId), Times.Once);
         }
+
+        [Fact]
+        public async Task Logout_WithBearerTokenAndBlacklistService_BlacklistsAccessToken()
+        {
+            var blacklistMock = new Mock<ITokenBlacklistService>();
+            var controller = new AuthController(_auth.Object, blacklistMock.Object);
+            var userId = Guid.NewGuid();
+            TestHelpers.SetUser(controller, userId: userId);
+            controller.HttpContext.Request.Headers["Authorization"] = "Bearer sample-jwt-access-token";
+
+            var result = await controller.Logout();
+
+            var ok = Assert.IsType<OkObjectResult>(result);
+            Assert.True(AsJson(ok.Value).GetProperty("success").GetBoolean());
+            _auth.Verify(x => x.LogoutAsync(userId), Times.Once);
+            blacklistMock.Verify(x => x.BlacklistToken("sample-jwt-access-token", It.IsAny<TimeSpan?>()), Times.Once);
+        }
     }
 }

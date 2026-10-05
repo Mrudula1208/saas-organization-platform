@@ -5,19 +5,8 @@ import { RouterModule } from '@angular/router';
 import { Auth, UserClaims } from '../../../core/services/auth';
 import { UserService } from '../../../core/services/user';
 import { TenantService } from '../../../core/services/tenant';
-import { NotificationService } from '../../../core/services/notification';
 import { ThemeService } from '../../../core/services/theme';
-import { downloadBlobAsFile, formatRelativeTime } from '../../../core/helpers';
-
-export interface ActivityItem {
-  id: number;
-  title: string;
-  subtitle: string;
-  timeAgo: string;
-  icon: string;
-  iconBg: string;
-  iconColor: string;
-}
+import { downloadBlobAsFile } from '../../../core/helpers';
 
 @Component({
   selector: 'app-tenant-settings',
@@ -33,17 +22,6 @@ export class Settings implements OnInit {
   // Active Tab
   activeTab: 'profile' | 'security' | 'notifications' | 'billing' | 'advanced' = 'profile';
 
-  // KPI Metrics
-  kpiStats = {
-    teamMembersActive: 0,
-    profileCompleteness: 100,
-    connectedIntegrations: 0,
-    storageUsedGb: 0,
-    storageTotalGb: 0,
-    storagePercent: 0,
-    securityAlerts: 0
-  };
-
   // Profile Form (Left Column of Settings Card)
   profileForm = {
     name: '',
@@ -53,14 +31,10 @@ export class Settings implements OnInit {
     domain: ''
   };
 
-  // Notification Preferences & Triggers (Right Column of Settings Card)
+  // Notification Preferences (Persisted via Tenant Settings)
   notifications = {
     email: true,
-    inApp: true,
-    slackIntegration: true,
-    taskAssignment: true,
-    projectUpdate: true,
-    userJoining: true
+    inApp: true
   };
 
   // Password Change Form (Security Tab)
@@ -82,27 +56,15 @@ export class Settings implements OnInit {
   avatarPreviewUrl = '';
   selectedAvatarFile: File | null = null;
 
-  // Custom Setting Modal
-  showAddSettingModal = false;
-  newSetting = {
-    key: '',
-    type: 'Notification Webhook',
-    value: ''
-  };
-
   // Data Export state
   isExportingData = false;
   exportSuccess = false;
   exportError = '';
 
-  // Right Column: Recent Activity Feed
-  activityFeed: ActivityItem[] = [];
-
   constructor(
     private auth: Auth,
     private userService: UserService,
     private tenantService: TenantService,
-    private notifService: NotificationService,
     public themeService: ThemeService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -120,8 +82,6 @@ export class Settings implements OnInit {
     this.isTenantAdmin = this.auth.hasRole(['TenantAdmin']);
     this.loadUserData();
     this.loadWorkspaceData();
-    this.loadTeamCount();
-    this.loadRecentActivity();
   }
 
   setTab(tab: 'profile' | 'security' | 'notifications' | 'billing' | 'advanced') {
@@ -176,46 +136,6 @@ export class Settings implements OnInit {
       },
       error: () => {}
     });
-  }
-
-  private loadTeamCount() {
-    if (!this.isTenantAdmin) return;
-    this.userService.getUsers(1, 1).subscribe({
-      next: (res) => {
-        this.kpiStats.teamMembersActive = res.totalCount || (res.data ? res.data.length : 0);
-        this.cdr.markForCheck();
-      },
-      error: () => {}
-    });
-  }
-
-  private loadRecentActivity() {
-    this.notifService.getNotifications().subscribe({
-      next: (list) => {
-        if (list && list.length > 0) {
-          this.activityFeed = list.slice(0, 6).map((n, idx) => ({
-            id: idx + 1,
-            title: n.message,
-            subtitle: 'Workspace notification',
-            timeAgo: n.createdAt ? this.formatRelativeTime(n.createdAt) : 'Recently',
-            icon: 'notifications',
-            iconBg: 'rgba(59, 130, 246, 0.15)',
-            iconColor: '#3B82F6'
-          }));
-        } else {
-          this.activityFeed = [];
-        }
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.activityFeed = [];
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  private formatRelativeTime(dateStr?: string | Date): string {
-    return formatRelativeTime(dateStr);
   }
 
   onAvatarFileSelected(event: Event) {
@@ -330,25 +250,6 @@ export class Settings implements OnInit {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  openAddSettingModal() {
-    this.newSetting = {
-      key: '',
-      type: 'Notification Webhook',
-      value: ''
-    };
-    this.showAddSettingModal = true;
-  }
-
-  closeAddSettingModal() {
-    this.showAddSettingModal = false;
-  }
-
-  submitAddSetting() {
-    if (!this.newSetting.key.trim()) return;
-    this.showSuccess(`Custom setting "${this.newSetting.key}" added successfully!`);
-    this.closeAddSettingModal();
   }
 
   exportWorkspaceData() {

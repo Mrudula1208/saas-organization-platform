@@ -18,75 +18,7 @@
     </div>
   }
 
-  <!-- TOP KPI STAT CARDS ROW (TENANT ADMIN ONLY) -->
-  @if (isTenantAdmin) {
-    <div class="settings-kpi-row">
-      <!-- Card 1: Team Members Active -->
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-label">Team Members<br><span class="kpi-sublabel">Active</span></span>
-          <div class="kpi-icon-badge cyan-badge">
-            <span class="material-symbols-outlined">group</span>
-          </div>
-        </div>
-        <div class="kpi-value">{{ kpiStats.teamMembersActive }}</div>
-      </div>
 
-      <!-- Card 2: Profile Completeness -->
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-label">Profile<br><span class="kpi-sublabel">Completeness</span></span>
-          <div class="kpi-icon-badge cyan-badge">
-            <span class="material-symbols-outlined">check_circle</span>
-          </div>
-        </div>
-        <div class="kpi-value">{{ kpiStats.profileCompleteness }}%</div>
-      </div>
-
-      <!-- Card 3: Connected Integrations -->
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-label">Connected<br><span class="kpi-sublabel">Integrations</span></span>
-          <div class="kpi-icon-badge cyan-badge">
-            <span class="material-symbols-outlined">hub</span>
-          </div>
-        </div>
-        <div class="kpi-value-row">
-          <span class="kpi-value">{{ kpiStats.connectedIntegrations }}</span>
-          <div class="integration-chips">
-            <span class="int-dot int-slack" title="Slack"></span>
-            <span class="int-dot int-github" title="GitHub"></span>
-            <span class="int-dot int-google" title="Google"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 4: Storage Used -->
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-label">Storage Used</span>
-          <div class="kpi-icon-badge cyan-badge">
-            <span class="material-symbols-outlined">cloud</span>
-          </div>
-        </div>
-        <div class="kpi-value">{{ kpiStats.storageUsedGb }} GB</div>
-        <div class="storage-progress-bar">
-          <div class="storage-fill" [style.width.%]="kpiStats.storagePercent"></div>
-        </div>
-      </div>
-
-      <!-- Card 5: Security Alerts -->
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-label">Security Alerts</span>
-          <div class="kpi-icon-badge red-badge">
-            <span class="material-symbols-outlined">warning</span>
-          </div>
-        </div>
-        <div class="kpi-value">{{ kpiStats.securityAlerts }}</div>
-      </div>
-    </div>
-  }
 
   <!-- NAVIGATION TABS (PROFILE | SECURITY | NOTIFICATIONS | BILLING | ADVANCED) -->
   <div class="settings-tabs-bar">
@@ -174,16 +106,20 @@
             </div>
           </div>
 
-          <!-- RIGHT SIDE OF CARD: Notifications & Triggers -->
+          <!-- RIGHT SIDE OF CARD: Notification Channels -->
           <div class="card-col-notifications">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.75rem;">
+              Notification Preferences
+            </h3>
+
             <!-- Channel 1: Email -->
             <div class="notification-switch-row">
               <div class="notif-text-col">
                 <div class="notif-title-row">
                   <span class="material-symbols-outlined notif-channel-icon">mail</span>
-                  <span class="notif-name">Email</span>
+                  <span class="notif-name">Email Notifications</span>
                 </div>
-                <div class="notif-desc">Manage alerts when using your email</div>
+                <div class="notif-desc">Receive workspace updates, task alerts and weekly summaries via email</div>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" [(ngModel)]="notifications.email" />
@@ -195,89 +131,20 @@
             <div class="notification-switch-row">
               <div class="notif-text-col">
                 <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon">smartphone</span>
-                  <span class="notif-name">in-app</span>
+                  <span class="material-symbols-outlined notif-channel-icon">notifications</span>
+                  <span class="notif-name">In-App Notifications</span>
                 </div>
-                <div class="notif-desc">Manage alerts when using your in-app</div>
+                <div class="notif-desc">Display real-time alerts and activity updates inside the web application</div>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" [(ngModel)]="notifications.inApp" />
                 <span class="toggle-slider"></span>
               </label>
             </div>
-
-            <!-- Channel 3: Slack Integration -->
-            <div class="notification-switch-row">
-              <div class="notif-text-col">
-                <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon" style="color: #EC4899;">tag</span>
-                  <span class="notif-name">Slack integration</span>
-                </div>
-                <div class="notif-desc">Manage slack integration on Slack integration</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="notifications.slackIntegration" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <!-- Triggers Header -->
-            <div class="triggers-section-header">Triggers</div>
-
-            <!-- Trigger 1: Task Assignment -->
-            <div class="notification-switch-row">
-              <div class="notif-text-col">
-                <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon">assignment_ind</span>
-                  <span class="notif-name">Task Assignment</span>
-                </div>
-                <div class="notif-desc">When task programmed the task assignment/events</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="notifications.taskAssignment" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <!-- Trigger 2: Project Update -->
-            <div class="notification-switch-row">
-              <div class="notif-text-col">
-                <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon">update</span>
-                  <span class="notif-name">Project Update</span>
-                </div>
-                <div class="notif-desc">When task nominated the project update</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="notifications.projectUpdate" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <!-- Trigger 3: User Joining -->
-            <div class="notification-switch-row">
-              <div class="notif-text-col">
-                <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon">group_add</span>
-                  <span class="notif-name">User Joining</span>
-                </div>
-                <div class="notif-desc">When user Joining the user joining</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" [(ngModel)]="notifications.userJoining" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
           </div>
 
           <!-- Bottom Action Buttons Strip -->
           <div class="card-bottom-actions-bar">
-            @if (isTenantAdmin) {
-              <button type="button" class="btn-secondary-dark" (click)="openAddSettingModal()">
-                Add Setting
-              </button>
-            }
             <button type="button" class="btn-primary-cyan" (click)="saveChanges()" [disabled]="isSaving">
               {{ isSaving ? 'Saving...' : 'Save Changes' }}
             </button>
@@ -427,70 +294,5 @@
       }
 
     </div>
-
-    <!-- RIGHT SIDEBAR: Recent Activity Feed (26%) -->
-    <div class="analytics-card activity-feed-card">
-      <h2 class="activity-feed-title">Recent Activity Feed</h2>
-
-      <div class="activity-items-stack">
-        @for (item of activityFeed; track item.id) {
-          <div class="feed-item-row">
-            <div class="feed-icon-circle" [style.background]="item.iconBg" [style.color]="item.iconColor">
-              <span class="material-symbols-outlined">{{ item.icon }}</span>
-            </div>
-            <div class="feed-content-col">
-              <span class="feed-item-title">{{ item.title }}</span>
-              <span class="feed-item-sub">{{ item.subtitle }}</span>
-              <span class="feed-item-time">{{ item.timeAgo }}</span>
-            </div>
-          </div>
-        } @empty {
-          <div style="padding: 2rem 1rem; text-align: center; color: #64748B; font-size: 0.875rem;">
-            No recent activity recorded.
-          </div>
-        }
-      </div>
-
-      <div class="feed-footer-row">
-        <a routerLink="/tenant/dashboard" class="btn-show-all">Show all</a>
-      </div>
-    </div>
-
   </div>
-
-  <!-- ADD SETTING MODAL -->
-  @if (showAddSettingModal) {
-    <div class="modal-backdrop animate-fade">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">Add Custom Workspace Setting</h3>
-          <button class="modal-close-btn" (click)="closeAddSettingModal()">
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-        <div class="modal-body">
-          <div class="form-field-group">
-            <label class="field-label">Setting Key / Name</label>
-            <input type="text" class="field-input" [(ngModel)]="newSetting.key" placeholder="e.g. SLACK_WEBHOOK_URL" />
-          </div>
-          <div class="form-field-group">
-            <label class="field-label">Type</label>
-            <select class="field-input" [(ngModel)]="newSetting.type">
-              <option value="Notification Webhook">Notification Webhook</option>
-              <option value="API Integration Key">API Integration Key</option>
-              <option value="Security Preference">Security Preference</option>
-            </select>
-          </div>
-          <div class="form-field-group">
-            <label class="field-label">Value</label>
-            <input type="text" class="field-input" [(ngModel)]="newSetting.value" placeholder="Value or webhook URL..." />
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn-secondary-dark" (click)="closeAddSettingModal()">Cancel</button>
-          <button class="btn-primary-cyan" (click)="submitAddSetting()" [disabled]="!newSetting.key">Save Setting</button>
-        </div>
-      </div>
-    </div>
-  }
 </div>

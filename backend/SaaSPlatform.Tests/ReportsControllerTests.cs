@@ -178,5 +178,33 @@ namespace SaaSPlatform.Tests
             var message = TestHelpers.ReadMessage(objectResult.Value);
             Assert.Contains("Failed to generate admin Excel report", message);
         }
+
+        [Fact]
+        public async Task GetAdminDashboard_Success_ReturnsOkWithDashboardData()
+        {
+            TestHelpers.SetUser(_controller, role: "SuperAdmin");
+            _reports.Setup(x => x.GetSuperAdminDashboardAsync()).ReturnsAsync(new { totalTenants = 5 });
+
+            var result = await _controller.GetAdminDashboard();
+
+            var ok = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(ok.Value);
+            _reports.Verify(x => x.GetSuperAdminDashboardAsync(), Times.Once);
+        }
+
+        [Fact]
+        public void GetAdminDashboard_HasBothAdminDashboardRoutesForCompatibility()
+        {
+            var method = typeof(ReportsController).GetMethod(nameof(ReportsController.GetAdminDashboard));
+            Assert.NotNull(method);
+
+            var httpGetAttrs = method.GetCustomAttributes(typeof(HttpGetAttribute), false)
+                                     .Cast<HttpGetAttribute>()
+                                     .Select(a => a.Template)
+                                     .ToList();
+
+            Assert.Contains("admin-dashboard", httpGetAttrs);
+            Assert.Contains("admin/dashboard", httpGetAttrs);
+        }
     }
 }

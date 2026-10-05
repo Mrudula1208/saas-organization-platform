@@ -59,10 +59,14 @@ namespace SaaSPlatform.Tests
 
         [Theory]
         [InlineData(typeof(ProjectController), "Delete")]
+        [InlineData(typeof(UserController), "GetUsers")]
+        [InlineData(typeof(UserController), "GetUserById")]
         [InlineData(typeof(UserController), "Create")]
         [InlineData(typeof(UserController), "UpdateUser")]
         [InlineData(typeof(UserController), "DeleteUser")]
         [InlineData(typeof(UserController), "InviteUser")]
+        [InlineData(typeof(UserController), "AssignRole")]
+        [InlineData(typeof(UserController), "GetAvailableRoles")]
         [InlineData(typeof(TenantController), "Update")]
         [InlineData(typeof(TenantController), "UploadLogo")]
         public void AdminMutationEndpoints_RequireAdminRoles(Type controllerType, string methodName)
@@ -90,10 +94,12 @@ namespace SaaSPlatform.Tests
             Assert.Equal("SuperAdmin,TenantAdmin,Manager", attribute!.Roles);
         }
 
-        [Fact]
-        public void TenantSettingsUpdate_RequiresTenantAdminRole()
+        [Theory]
+        [InlineData(typeof(TenantController), "GetSettings")]
+        [InlineData(typeof(TenantController), "UpdateSettings")]
+        public void TenantSettings_RequireTenantAdminRole(Type controllerType, string methodName)
         {
-            var method = typeof(TenantController).GetMethod("UpdateSettings");
+            var method = controllerType.GetMethod(methodName);
             Assert.NotNull(method);
 
             var attribute = method!.GetCustomAttribute<AuthorizeAttribute>();
@@ -112,6 +118,18 @@ namespace SaaSPlatform.Tests
             var parameters = method!.GetParameters();
             Assert.Single(parameters);
             Assert.Equal("dto", parameters[0].Name);
+        }
+
+        [Theory]
+        [InlineData(typeof(SystemLogController))]
+        [InlineData(typeof(ReportsController))]
+        [InlineData(typeof(BillingController))]
+        [InlineData(typeof(PaymentController))]
+        public void RestrictedAdministrativeControllers_RequireSuperAdminOrTenantAdmin(Type controllerType)
+        {
+            var attribute = controllerType.GetCustomAttribute<AuthorizeAttribute>();
+            Assert.NotNull(attribute);
+            Assert.Equal("SuperAdmin,TenantAdmin", attribute!.Roles);
         }
     }
 }

@@ -27,3 +27,7 @@ publish-backend/
 **/publish/
 scratch/
 *.zip
+
+# Interview Preparation & Knowledge Summaries (Local only)
+Project-Knowledge-Summaries/
+MultiSaaS_Interview_Reference.md
