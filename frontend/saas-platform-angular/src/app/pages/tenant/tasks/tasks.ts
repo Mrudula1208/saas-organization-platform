@@ -209,25 +209,79 @@ export class Tasks implements OnInit {
       next: (res) => {
         this.projects = res.data;
         this.cdr.markForCheck();
-
-        this.userService.getUsers(1, 200).subscribe({
-          next: (userRes) => {
-            this.users = userRes.data;
-            this.cdr.markForCheck();
-            this.loadTasks();
-          },
-          error: (err) => {
-            this.errorMessage = getErrorMessage(err, 'Could not load team members.');
-            this.cdr.markForCheck();
-            this.loadTasks();
-          }
-        });
+        this.loadAssignableUsers();
       },
       error: (err) => {
         this.errorMessage = getErrorMessage(err, 'Could not load projects. Please try again later.');
         this.cdr.markForCheck();
       }
     });
+  }
+
+  loadAssignableUsers() {
+    if (this.auth.hasRole(['SuperAdmin', 'TenantAdmin'])) {
+      this.userService.getUsers(1, 200).subscribe({
+        next: (userRes) => {
+          this.users = userRes.data || [];
+          this.cdr.markForCheck();
+          this.loadTasks();
+        },
+        error: () => {
+          this.users = [];
+          this.loadTasks();
+        }
+      });
+    } else if (this.auth.hasRole(['Manager'])) {
+      this.projectService.getAllProjectMembers().subscribe({
+        next: (members) => {
+          const userList: User[] = [];
+          const seenIds = new Set<string>();
+
+          for (const m of members || []) {
+            if (m.userId && !seenIds.has(m.userId)) {
+              seenIds.add(m.userId);
+              userList.push({
+                id: m.userId,
+                fullName: m.userFullName || m.userEmail,
+                email: m.userEmail,
+                role: m.userRole,
+                tenantId: '',
+                isActive: true,
+                profileImageUrl: m.userProfileImageUrl,
+                createdAt: '',
+                lastLogin: ''
+              });
+            }
+          }
+
+          const current = this.auth.currentUser();
+          if (current?.id && !seenIds.has(current.id)) {
+            userList.push({
+              id: current.id,
+              fullName: current.fullName || current.email || 'Current User',
+              email: current.email || '',
+              role: current.role || '',
+              tenantId: current.tenantId || '',
+              isActive: true,
+              profileImageUrl: null,
+              createdAt: '',
+              lastLogin: ''
+            });
+          }
+
+          this.users = userList;
+          this.cdr.markForCheck();
+          this.loadTasks();
+        },
+        error: () => {
+          this.users = [];
+          this.loadTasks();
+        }
+      });
+    } else {
+      this.users = [];
+      this.loadTasks();
+    }
   }
 
   loadTasks() {
@@ -391,6 +445,7 @@ export class Tasks implements OnInit {
 
   // CREATE TASK
   openCreateModal(columnStatus: string = 'To Do') {
+    this.errorMessage = '';
     const today = new Date().toISOString().split('T')[0];
     this.newTask = {
       name: '',
@@ -431,12 +486,28 @@ export class Tasks implements OnInit {
   // EDIT TASK
   openEditModal(task: TaskItem, event?: Event) {
     if (!this.canEditTask) return;
+    this.errorMessage = '';
     if (event) event.stopPropagation();
     let formattedDue = '';
     if (task.dueDate) {
       const d = new Date(task.dueDate);
       formattedDue = !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
     }
+
+    if (task.assignedUserId && !this.users.some(u => u.id === task.assignedUserId)) {
+      this.users.push({
+        id: task.assignedUserId,
+        fullName: task.assignedUserName || 'Assigned User',
+        email: '',
+        role: '',
+        tenantId: '',
+        isActive: true,
+        profileImageUrl: null,
+        createdAt: '',
+        lastLogin: ''
+      });
+    }
+
     this.editTask = {
       id: task.id,
       name: task.name,
