@@ -269,8 +269,8 @@
 
   <!-- Popup Modal: View Tenant Details (Tenant info, Admin info, Users count, Projects count, Subscription plan) -->
   @if (isViewModalOpen && selectedTenant) {
-    <div class="modal-backdrop">
-      <div class="modal-container" style="max-width: 580px;">
+    <div class="modal-backdrop" (click)="closeViewModal()">
+      <div class="modal-container" style="max-width: 580px;" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div style="display: flex; align-items: center; gap: 0.75rem;">
             <div class="tenant-avatar-circle" style="width: 38px; height: 38px; font-size: 0.9rem;">
@@ -357,8 +357,8 @@
 
   <!-- Popup Modal: Create Tenant -->
   @if (isCreateModalOpen) {
-    <div class="modal-backdrop">
-      <div class="modal-container">
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3 class="modal-title">Create Tenant Organization</h3>
           <button class="modal-close" (click)="closeCreateModal()">&times;</button>
@@ -419,8 +419,8 @@
 
   <!-- Popup Modal: Edit Tenant -->
   @if (isEditModalOpen) {
-    <div class="modal-backdrop">
-      <div class="modal-container">
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-container" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3 class="modal-title">Edit Tenant Organization</h3>
           <button class="modal-close" (click)="closeEditModal()">&times;</button>
