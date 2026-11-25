@@ -87,7 +87,7 @@
                   #avatarFileInput
                   type="file"
                   accept="image/*"
-                  style="display: none;"
+                  class="hidden-file-input"
                   (change)="onAvatarFileSelected($event)"
                 />
                 <button
@@ -108,7 +108,7 @@
 
           <!-- RIGHT SIDE OF CARD: Notification Channels -->
           <div class="card-col-notifications">
-            <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.75rem;">
+            <h3 class="profile-notification-title">
               Notification Preferences
             </h3>
 
@@ -155,11 +155,11 @@
 
       <!-- TAB: SECURITY (CHANGE PASSWORD & 2FA) -->
       @if (activeTab === 'security') {
-        <div class="analytics-card" style="padding: 1.5rem;">
-          <h2 class="chart-card-title" style="margin-bottom: 0.35rem;">Change Password Credentials</h2>
-          <p class="chart-card-sub" style="margin-bottom: 1.5rem;">Ensure your account is using a long, random password to stay secure.</p>
+        <div class="analytics-card settings-card-padded">
+          <h2 class="chart-card-title chart-card-title-sm">Change Password Credentials</h2>
+          <p class="chart-card-sub chart-card-sub-spaced">Ensure your account is using a long, random password to stay secure.</p>
 
-          <form (submit)="changePassword()" style="display: flex; flex-direction: column; gap: 1.25rem; max-width: 540px;">
+          <form (submit)="changePassword()" class="security-credentials-form">
             <div class="form-field-group">
               <label class="field-label" for="sec-current">Current Password</label>
               <input
@@ -203,10 +203,10 @@
               </div>
             </div>
 
-            <div class="notification-switch-row" style="margin-top: 0.5rem; background: #0F172A; border: 1px solid #1F2937; border-radius: 8px; padding: 0.75rem 1rem;">
+            <div class="notification-switch-row two-factor-box">
               <div class="notif-text-col">
                 <div class="notif-title-row">
-                  <span class="material-symbols-outlined notif-channel-icon" style="color: var(--primary-color);">lock_reset</span>
+                  <span class="material-symbols-outlined notif-channel-icon icon-primary">lock_reset</span>
                   <span class="notif-name">Two-Factor Authentication (2FA)</span>
                 </div>
                 <div class="notif-desc">Add an extra layer of security using an authenticator app</div>
@@ -217,7 +217,7 @@
               </label>
             </div>
 
-            <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+            <div class="form-actions-right">
               <button type="submit" class="btn-primary-cyan" [disabled]="isSaving">
                 {{ isSaving ? 'Updating...' : 'Update Password' }}
               </button>
@@ -228,9 +228,9 @@
 
       <!-- TAB: BILLING -->
       @if (isTenantAdmin && activeTab === 'billing') {
-        <div class="analytics-card" style="padding: 1.5rem;">
-          <h2 class="chart-card-title" style="margin-bottom: 0.35rem;">Active Subscription Plan</h2>
-          <p class="chart-card-sub" style="margin-bottom: 1.5rem;">Manage your organization subscription tier and resource allocations.</p>
+        <div class="analytics-card settings-card-padded">
+          <h2 class="chart-card-title chart-card-title-sm">Active Subscription Plan</h2>
+          <p class="chart-card-sub chart-card-sub-spaced">Manage your organization subscription tier and resource allocations.</p>
 
           <div class="billing-summary-grid">
             <div class="tier-card active-tier">
@@ -238,7 +238,7 @@
               <h3 class="tier-name">Enterprise Pro</h3>
               <div class="tier-price">$399 <span class="tier-period">/ month</span></div>
               <p class="tier-desc">Unlimited projects, dedicated support, 500GB SSD storage, custom domain integration.</p>
-              <a routerLink="/tenant/billing" class="btn-secondary-dark" style="text-align: center; text-decoration: none; display: block; margin-top: 1rem;">
+              <a routerLink="/tenant/billing" class="btn-secondary-dark btn-manage-invoices-link">
                 Manage Invoices & Billing
               </a>
             </div>
@@ -248,13 +248,13 @@
 
       <!-- TAB: ADVANCED (THEME TOGGLE & DATA EXPORT) -->
       @if (isTenantAdmin && activeTab === 'advanced') {
-        <div class="analytics-card" style="padding: 1.5rem;">
-          <h2 class="chart-card-title" style="margin-bottom: 0.35rem;">Interface Theme & Preferences</h2>
-          <p class="chart-card-sub" style="margin-bottom: 1.5rem;">Toggle between modern dark mode and high-contrast light mode.</p>
+        <div class="analytics-card settings-card-padded">
+          <h2 class="chart-card-title chart-card-title-sm">Interface Theme & Preferences</h2>
+          <p class="chart-card-sub chart-card-sub-spaced">Toggle between modern dark mode and high-contrast light mode.</p>
 
           <div class="theme-toggle-row">
             <div class="theme-info">
-              <span class="material-symbols-outlined theme-icon" style="color: var(--primary-color);">
+              <span class="material-symbols-outlined theme-icon">
                 {{ isDarkTheme ? 'dark_mode' : 'light_mode' }}
               </span>
               <div>
@@ -267,26 +267,26 @@
             </button>
           </div>
 
-          <div class="export-data-section" style="margin-top: 2rem; border-top: 1px solid #1F2937; padding-top: 1.5rem;">
-            <h3 class="chart-card-title" style="font-size: 1rem;">Data Portability & GDPR Export</h3>
-            <p class="notif-desc" style="margin-top: 0.25rem; margin-bottom: 1rem;">Download a complete JSON snapshot of all your organization workspace metadata.</p>
+          <div class="export-data-section">
+            <h3 class="chart-card-title chart-card-title-base">Data Portability & GDPR Export</h3>
+            <p class="notif-desc notif-desc-spaced">Download a complete JSON snapshot of all your organization workspace metadata.</p>
 
             @if (exportSuccess) {
-              <div class="alert alert-success" style="margin-bottom: 1rem;">
+              <div class="alert alert-success alert-spaced">
                 <span class="material-symbols-outlined">check_circle</span>
                 <span>Workspace archive downloaded successfully!</span>
               </div>
             }
 
             @if (exportError) {
-              <div class="alert alert-error" style="margin-bottom: 1rem;">
+              <div class="alert alert-error alert-spaced">
                 <span class="material-symbols-outlined">error</span>
                 <span>{{ exportError }}</span>
               </div>
             }
 
             <button type="button" class="btn-secondary-dark" (click)="exportWorkspaceData()" [disabled]="isExportingData">
-              <span class="material-symbols-outlined" style="font-size: 1.1rem; color: var(--primary-color);">download</span>
+              <span class="material-symbols-outlined export-btn-icon">download</span>
               {{ isExportingData ? 'Generating Archive...' : 'Export Workspace JSON' }}
             </button>
           </div>

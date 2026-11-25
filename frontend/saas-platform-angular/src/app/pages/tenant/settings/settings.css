@@ -652,6 +652,7 @@
 
 .theme-icon {
   font-size: 1.75rem;
+  color: var(--primary-color);
 }
 
 .theme-label {
@@ -805,6 +806,86 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.two-factor-box {
+  margin-top: 0.5rem;
+  background: var(--bg-card-hover);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+}
+
+.export-data-section {
+  margin-top: 2rem;
+  border-top: 1px solid var(--border-color);
+  padding-top: 1.5rem;
+}
+
+/* Scoped Utility Classes (Phase 4 inline style removal) */
+.hidden-file-input {
+  display: none;
+}
+
+.profile-notification-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  margin-bottom: 0.75rem;
+}
+
+.settings-card-padded {
+  padding: 1.5rem;
+}
+
+.chart-card-title-sm {
+  margin-bottom: 0.35rem;
+}
+
+.chart-card-title-base {
+  font-size: 1rem;
+}
+
+.chart-card-sub-spaced {
+  margin-bottom: 1.5rem;
+}
+
+.security-credentials-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 540px;
+}
+
+.icon-primary {
+  color: var(--primary-color);
+}
+
+.form-actions-right {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.btn-manage-invoices-link {
+  text-align: center;
+  text-decoration: none;
+  display: block;
+  margin-top: 1rem;
+}
+
+.notif-desc-spaced {
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.alert-spaced {
+  margin-bottom: 1rem;
+}
+
+.export-btn-icon {
+  font-size: 1.1rem;
+  color: var(--primary-color);
 }
 
 /* =========================================================================

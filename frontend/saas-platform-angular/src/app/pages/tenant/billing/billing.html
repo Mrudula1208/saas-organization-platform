@@ -1,53 +1,53 @@
 <div class="animate-fade">
-  <div style="margin-bottom: 2rem;">
-    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-heading);">Billing & Subscriptions</h1>
-    <p style="color: var(--text-secondary); margin-top: 0.25rem;">View your current subscription plan, billing information and payment history</p>
+  <div class="billing-header">
+    <h1 class="billing-title">Billing & Subscriptions</h1>
+    <p class="billing-subtitle">View your current subscription plan, billing information and payment history</p>
   </div>
 
   @if (upgradeSuccessMessage) {
-    <div class="alert alert-success" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
-      <span class="material-symbols-outlined" style="font-size: 1.25rem;">check_circle</span>
+    <div class="alert alert-success billing-alert billing-alert-success">
+      <span class="material-symbols-outlined alert-icon">check_circle</span>
       <span>{{ upgradeSuccessMessage }}</span>
     </div>
   }
 
   @if (errorMessage) {
-    <div class="alert alert-error" style="margin-bottom: 1.5rem;">
-      <span class="material-symbols-outlined" style="font-size: 1.25rem;">error</span>
+    <div class="alert alert-error billing-alert">
+      <span class="material-symbols-outlined alert-icon">error</span>
       <span>{{ errorMessage }}</span>
     </div>
   }
 
   @if (isLoading) {
-    <div style="display: flex; justify-content: center; align-items: center; height: 250px;">
-      <div style="border: 3px solid var(--border-color); border-top-color: var(--primary-color); width: 2.5rem; height: 2.5rem; border-radius: var(--radius-full); animation: spin 1s linear infinite;"></div>
+    <div class="billing-loading-wrap">
+      <div class="billing-spinner"></div>
     </div>
   } @else {
     <div class="chart-grid">
       <!-- Active plan overview -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; min-height: 380px;">
+      <div class="card card-subscription">
         <div>
-          <h3 style="font-family: var(--font-heading); color: var(--text-heading); font-size: 1.15rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            <span class="material-symbols-outlined" style="color: var(--primary-color);">credit_card</span>
+          <h3 class="card-section-title">
+            <span class="material-symbols-outlined title-icon">credit_card</span>
             Subscription Status
           </h3>
 
           @if (currentPlan) {
-            <div style="margin-top: 1rem;">
-              <div style="font-size: 0.85rem; color: var(--text-secondary);">Active Plan</div>
-              <div style="font-size: 1.75rem; font-weight: 800; color: var(--text-heading); font-family: var(--font-heading); margin-top: 0.25rem;">
+            <div class="plan-hero-block">
+              <div class="plan-hero-label">Active Plan</div>
+              <div class="plan-hero-name">
                 {{ currentPlan.planName }} Plan
               </div>
             </div>
 
             <div class="billing-info-grid">
               <div>
-                <div style="font-size: 0.85rem; color: var(--text-secondary);">Billing Frequency</div>
-                <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-top: 0.25rem;">{{ currentPlan.billingFrequency || 'Monthly' }}</div>
+                <div class="info-metric-label">Billing Frequency</div>
+                <div class="info-metric-value">{{ currentPlan.billingFrequency || 'Monthly' }}</div>
               </div>
               <div>
-                <div style="font-size: 0.85rem; color: var(--text-secondary);">Subscription Price</div>
-                <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary-color); margin-top: 0.15rem;">
+                <div class="info-metric-label">Subscription Price</div>
+                <div class="info-metric-price">
                   ${{ currentPlan.price }}/mo
                 </div>
               </div>
@@ -55,51 +55,51 @@
 
             <div class="billing-info-grid">
               <div>
-                <div style="font-size: 0.85rem; color: var(--text-secondary);">Payment Method</div>
-                <div style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin-top: 0.25rem; display: flex; align-items: center; gap: 0.35rem;">
-                  <span class="material-symbols-outlined" style="font-size: 1.25rem; color: var(--text-muted);">payments</span>
+                <div class="info-metric-label">Payment Method</div>
+                <div class="info-metric-value payment-method-row">
+                  <span class="material-symbols-outlined payment-icon">payments</span>
                   {{ paymentMethod }}
                 </div>
               </div>
               <div>
-                <div style="font-size: 0.85rem; color: var(--text-secondary);">Next Billing Date</div>
-                <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-top: 0.25rem;">
+                <div class="info-metric-label">Next Billing Date</div>
+                <div class="info-metric-value">
                   {{ currentPlan.nextBillingDate ? (currentPlan.nextBillingDate | date:'mediumDate') : '—' }}
                 </div>
               </div>
             </div>
           } @else {
-            <div style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+            <div class="empty-plan-notice">
               No active subscription plan is associated with this workspace.
             </div>
           }
         </div>
 
         @if (canManageBilling) {
-          <div style="margin-top: 2rem;">
-            <button class="btn btn-primary" style="width: 100%;" (click)="requestPlanChange()">Change Subscription Plan</button>
-            <div style="margin-top: 0.75rem; font-size: 0.78rem; color: var(--text-muted); text-align: center; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
-              <span class="material-symbols-outlined" style="font-size: 0.95rem; color: #10B981;">verified</span>
+          <div class="plan-action-block">
+            <button class="btn btn-primary btn-full-width" (click)="requestPlanChange()">Change Subscription Plan</button>
+            <div class="sandbox-mode-badge">
+              <span class="material-symbols-outlined check-icon">verified</span>
               <span>Billing Mode: Direct Invoicing & Tier Upgrades (Test Sandbox)</span>
             </div>
           </div>
         } @else {
-          <div style="margin-top: 2rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); font-size: 0.85rem; color: var(--text-secondary); text-align: center;">
-            <span class="material-symbols-outlined" style="font-size: 1.1rem; vertical-align: middle; margin-right: 0.35rem; color: #3b82f6;">lock</span>
+          <div class="admin-only-notice">
+            <span class="material-symbols-outlined lock-icon">lock</span>
             Only organization administrators can modify subscription tiers or payment methods.
           </div>
         }
       </div>
 
       <!-- Invoices Ledger -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="card card-invoices">
         <div>
-          <h3 style="font-family: var(--font-heading); color: var(--text-heading); font-size: 1.15rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-            <span class="material-symbols-outlined" style="color: var(--primary-color);">receipt_long</span>
+          <h3 class="card-section-title">
+            <span class="material-symbols-outlined title-icon">receipt_long</span>
             Invoicing History
           </h3>
 
-          <div class="table-container" style="border: none; margin-top: 0;">
+          <div class="table-container invoices-table-wrap">
             <table class="custom-table">
               <thead>
                 <tr>
@@ -107,27 +107,27 @@
                   <th>Billing Date</th>
                   <th>Amount Paid</th>
                   <th>Status</th>
-                  <th style="text-align: right;">Download</th>
+                  <th class="text-right">Download</th>
                 </tr>
               </thead>
               <tbody>
                 @for (inv of payments; track inv.id) {
                   <tr>
-                    <td style="font-family: monospace; font-weight: 600; color: var(--text-heading);">{{ inv.transactionId || inv.id }}</td>
-                    <td style="color: var(--text-secondary);">{{ inv.paymentDate | date:'mediumDate' }}</td>
-                    <td style="font-weight: 700; color: var(--text-heading);">${{ inv.amount }}.00</td>
+                    <td class="invoice-id-cell">{{ inv.transactionId || inv.id }}</td>
+                    <td class="invoice-date-cell">{{ inv.paymentDate | date:'mediumDate' }}</td>
+                    <td class="invoice-amount-cell">${{ inv.amount }}.00</td>
                     <td>
                       <span class="badge" [class.badge-success]="isPaid(inv.paymentStatus)" [class.badge-danger]="!isPaid(inv.paymentStatus)">{{ inv.paymentStatus }}</span>
                     </td>
-                    <td style="text-align: right;">
-                      <button class="btn btn-outline btn-icon" style="width: 2rem; height: 2rem; border-radius: var(--radius-sm);" (click)="downloadInvoice(inv)">
-                        <span class="material-symbols-outlined" style="font-size: 1.1rem; color: var(--primary-color);">download</span>
+                    <td class="text-right">
+                      <button class="btn btn-outline btn-icon btn-download-icon" (click)="downloadInvoice(inv)">
+                        <span class="material-symbols-outlined download-svg">download</span>
                       </button>
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">No billing records processed yet.</td>
+                    <td colspan="5" class="table-empty-row">No billing records processed yet.</td>
                   </tr>
                 }
               </tbody>
@@ -138,24 +138,24 @@
     </div>
 
     <!-- Billing summary -->
-    <div class="card" style="margin-top: 1.5rem;">
-      <h3 style="font-family: var(--font-heading); color: var(--text-heading); font-size: 1.15rem; margin-bottom: 1.25rem;">Billing Summary</h3>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+    <div class="card billing-summary-card">
+      <h3 class="billing-summary-title">Billing Summary</h3>
+      <div class="summary-grid">
         <div class="summary-card">
-          <div style="font-size: 0.8rem; color: var(--text-secondary);">Total Paid</div>
-          <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color); margin-top: 0.25rem;">${{ summary?.totalPaid ?? 0 }}</div>
+          <div class="summary-metric-label">Total Paid</div>
+          <div class="summary-metric-value value-primary">${{ summary?.totalPaid ?? 0 }}</div>
         </div>
         <div class="summary-card">
-          <div style="font-size: 0.8rem; color: var(--text-secondary);">Successful Payments</div>
-          <div style="font-size: 1.5rem; font-weight: 700; color: var(--success-color); margin-top: 0.25rem;">{{ summary?.successfulPayments ?? 0 }}</div>
+          <div class="summary-metric-label">Successful Payments</div>
+          <div class="summary-metric-value value-success">{{ summary?.successfulPayments ?? 0 }}</div>
         </div>
         <div class="summary-card">
-          <div style="font-size: 0.8rem; color: var(--text-secondary);">Failed Payments</div>
-          <div style="font-size: 1.5rem; font-weight: 700; color: var(--danger-color); margin-top: 0.25rem;">{{ summary?.failedPayments ?? 0 }}</div>
+          <div class="summary-metric-label">Failed Payments</div>
+          <div class="summary-metric-value value-danger">{{ summary?.failedPayments ?? 0 }}</div>
         </div>
         <div class="summary-card">
-          <div style="font-size: 0.8rem; color: var(--text-secondary);">Last Payment</div>
-          <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-heading); margin-top: 0.25rem;">{{ summary?.lastPaymentDate ? (summary?.lastPaymentDate | date:'mediumDate') : '—' }}</div>
+          <div class="summary-metric-label">Last Payment</div>
+          <div class="summary-metric-value value-heading">{{ summary?.lastPaymentDate ? (summary?.lastPaymentDate | date:'mediumDate') : '—' }}</div>
         </div>
       </div>
     </div>
@@ -163,49 +163,49 @@
 
   <!-- Upgrade Subscription Modal -->
   @if (isUpgradeModalOpen) {
-    <div class="modal-backdrop">
-      <div class="modal-container" style="max-width: 680px;">
+    <div class="modal-backdrop" (click)="closeUpgradeModal()">
+      <div class="modal-container upgrade-modal-container" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3 class="modal-title">Upgrade Workspace Subscription</h3>
           <button class="modal-close" (click)="closeUpgradeModal()">&times;</button>
         </div>
 
         @if (upgradeErrorMessage) {
-          <div class="alert alert-error" style="margin-bottom: 1rem;">
-            <span class="material-symbols-outlined" style="font-size: 1.1rem;">error</span>
+          <div class="alert alert-error modal-alert">
+            <span class="material-symbols-outlined alert-icon-sm">error</span>
             <span>{{ upgradeErrorMessage }}</span>
           </div>
         }
 
-        <div style="margin-bottom: 1.25rem;">
-          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+        <div class="modal-section">
+          <p class="modal-lead-text">
             Select a plan to scale your organization with higher team capacity, project limits, and storage.
           </p>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+          <div class="upgrade-plan-grid">
             @for (plan of availablePlans; track plan.id) {
               <div 
                 (click)="selectPlan(plan)"
                 [style.cursor]="plan.id.toLowerCase() === currentPlan?.subscriptionPlanId?.toLowerCase() ? 'not-allowed' : 'pointer'"
                 [style.border]="selectedPlan?.id === plan.id ? '2px solid var(--primary-color)' : '1px solid var(--border-color)'"
                 [style.background]="selectedPlan?.id === plan.id ? 'rgba(99, 102, 241, 0.05)' : 'var(--bg-card)'"
-                style="padding: 1.25rem; border-radius: var(--radius-md); transition: all 0.2s ease; position: relative;">
+                class="plan-selection-card">
                 
                 @if (plan.id.toLowerCase() === currentPlan?.subscriptionPlanId?.toLowerCase()) {
-                  <span class="badge badge-success" style="position: absolute; top: 0.75rem; right: 0.75rem; font-size: 0.7rem;">Active</span>
+                  <span class="badge badge-success plan-badge-active">Active</span>
                 } @else if (selectedPlan?.id === plan.id) {
-                  <span class="badge" style="position: absolute; top: 0.75rem; right: 0.75rem; font-size: 0.7rem; background: var(--primary-color); color: white;">Selected</span>
+                  <span class="badge plan-badge-selected">Selected</span>
                 }
 
-                <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-heading); margin-bottom: 0.25rem;">{{ plan.name }}</div>
-                <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary-color); margin-bottom: 0.75rem;">
-                  ${{ plan.price }}<span style="font-size: 0.85rem; font-weight: 400; color: var(--text-secondary);">/mo</span>
+                <div class="plan-card-name">{{ plan.name }}</div>
+                <div class="plan-card-price">
+                  ${{ plan.price }}<span class="plan-card-period">/mo</span>
                 </div>
 
-                <div style="font-size: 0.8rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.4rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
-                  <div><strong style="color: var(--text-heading);">{{ plan.maxUsers }}</strong> Team Users</div>
-                  <div><strong style="color: var(--text-heading);">{{ plan.maxProjects }}</strong> Active Projects</div>
-                  <div><strong style="color: var(--text-heading);">{{ (plan.storageLimitMB / 1024).toFixed(0) }} GB</strong> Storage</div>
+                <div class="plan-card-features">
+                  <div><strong class="plan-feature-strong">{{ plan.maxUsers }}</strong> Team Users</div>
+                  <div><strong class="plan-feature-strong">{{ plan.maxProjects }}</strong> Active Projects</div>
+                  <div><strong class="plan-feature-strong">{{ (plan.storageLimitMB / 1024).toFixed(0) }} GB</strong> Storage</div>
                 </div>
               </div>
             }
@@ -213,7 +213,7 @@
         </div>
 
         @if (selectedPlan && selectedPlan.id.toLowerCase() !== currentPlan?.subscriptionPlanId?.toLowerCase()) {
-          <div class="form-group" style="margin-top: 1.25rem;">
+          <div class="form-group modal-form-group">
             <label class="form-label">Payment Method</label>
             <select class="form-select" [(ngModel)]="selectedPaymentMethod">
               <option value="Credit Card">Credit Card (ending 4242)</option>
@@ -222,19 +222,19 @@
             </select>
           </div>
 
-          <div style="background: var(--bg-hover); padding: 1rem; border-radius: var(--radius-sm); margin-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+          <div class="rate-summary-box">
             <div>
-              <div style="font-size: 0.85rem; color: var(--text-secondary);">New Monthly Rate</div>
-              <div style="font-size: 1.1rem; font-weight: 700; color: var(--text-heading);">{{ selectedPlan.name }} Plan</div>
+              <div class="info-metric-label">New Monthly Rate</div>
+              <div class="rate-summary-name">{{ selectedPlan.name }} Plan</div>
             </div>
-            <div style="text-align: right;">
-              <div style="font-size: 0.85rem; color: var(--text-secondary);">Amount Due Today</div>
-              <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary-color);">${{ selectedPlan.price }}.00</div>
+            <div class="text-right">
+              <div class="info-metric-label">Amount Due Today</div>
+              <div class="rate-summary-due">${{ selectedPlan.price }}.00</div>
             </div>
           </div>
         }
 
-        <div class="modal-actions" style="margin-top: 1.5rem;">
+        <div class="modal-actions upgrade-actions-row">
           <button type="button" class="btn btn-outline" (click)="closeUpgradeModal()" [disabled]="isProcessingUpgrade">Cancel</button>
           <button 
             type="button" 
