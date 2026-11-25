@@ -336,6 +336,9 @@
 }
 
 .project-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   padding: 0.55rem 0.85rem;
   background: var(--table-header-bg);
   border-bottom: 1px solid var(--border-color);

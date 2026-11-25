@@ -133,6 +133,9 @@
 }
 
 .logs-custom-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   text-align: left;
   padding: 0.85rem 1.15rem;
   color: var(--text-muted);

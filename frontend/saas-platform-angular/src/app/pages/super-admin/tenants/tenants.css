@@ -493,6 +493,10 @@
 }
 
 .dash-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--table-header-bg);
   text-align: left;
   padding: 0.75rem 1rem;
   color: var(--text-muted);

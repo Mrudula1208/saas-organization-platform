@@ -359,6 +359,9 @@
 }
 
 .task-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   padding: 0.5rem 0.75rem;
   background: var(--table-header-bg);
   border-bottom: 1px solid var(--border-color);
