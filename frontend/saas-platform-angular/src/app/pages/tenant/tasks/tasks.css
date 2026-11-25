@@ -677,17 +677,15 @@
 }
 
 /* 4. KANBAN BOARD VIEW STYLING (Matches Image 2 Bottom Half) */
+.kanban-mobile-lane-selector {
+  display: none;
+}
+
 .kanban-columns-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
   width: 100%;
-}
-
-@media (max-width: 900px) {
-  .kanban-columns-row {
-    grid-template-columns: 1fr;
-  }
 }
 
 .kanban-lane-card {
@@ -1204,10 +1202,6 @@
 
 /* --- Tablet (≤1024px) --- */
 @media (max-width: 1024px) {
-  .kanban-columns-row {
-    grid-template-columns: 1fr;
-  }
-
   .section-card {
     padding: 0.75rem 1rem;
   }
@@ -1218,7 +1212,70 @@
 }
 
 /* --- Small Tablet / Large Phone (≤768px) --- */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
+  .kanban-mobile-lane-selector {
+    display: flex;
+    gap: 0.35rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 0.35rem;
+    margin-bottom: 0.85rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .mobile-lane-tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.35rem;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+  }
+
+  .mobile-lane-tab:hover {
+    color: var(--text-heading);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .mobile-lane-tab.active {
+    background: var(--bg-card);
+    color: var(--text-heading);
+    border-color: var(--border-color);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mobile-lane-pill {
+    background: var(--bg-card-hover);
+    color: var(--text-secondary);
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-full);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .mobile-lane-tab.active .mobile-lane-pill {
+    background: var(--primary-light);
+    color: var(--primary-color);
+  }
+
+  .kanban-columns-row {
+    grid-template-columns: 1fr;
+  }
+
+  .kanban-lane-card.mobile-lane-hidden {
+    display: none !important;
+  }
   .dash-top-bar {
     flex-direction: column;
     align-items: flex-start;

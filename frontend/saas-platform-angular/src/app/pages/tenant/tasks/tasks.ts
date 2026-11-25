@@ -40,6 +40,7 @@ export class Tasks implements OnInit {
 
   // View state: 'table' or 'board' (mutually exclusive)
   activeView: 'table' | 'board' = 'table';
+  selectedMobileLane: 'todo' | 'in_progress' | 'completed' = 'todo';
 
   // Selection
   selectAll = false;

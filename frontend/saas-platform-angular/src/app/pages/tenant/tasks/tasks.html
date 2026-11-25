@@ -356,11 +356,49 @@
         <p class="section-subtitle">Drag and drop sprint tasks between columns to update execution state</p>
       </div>
 
+      <!-- Mobile 3-Way Segmented Lane Selector (<768px) -->
+      <div class="kanban-mobile-lane-selector" role="group" aria-label="Kanban lane selector">
+        <button
+          type="button"
+          class="mobile-lane-tab"
+          [class.active]="selectedMobileLane === 'todo'"
+          (click)="selectedMobileLane = 'todo'"
+          [attr.aria-pressed]="selectedMobileLane === 'todo'"
+        >
+          <span class="lane-bullet cyan"></span>
+          <span>To Do</span>
+          <span class="mobile-lane-pill">{{ todoTasks.length }}</span>
+        </button>
+        <button
+          type="button"
+          class="mobile-lane-tab"
+          [class.active]="selectedMobileLane === 'in_progress'"
+          (click)="selectedMobileLane = 'in_progress'"
+          [attr.aria-pressed]="selectedMobileLane === 'in_progress'"
+        >
+          <span class="lane-bullet amber"></span>
+          <span>In Progress</span>
+          <span class="mobile-lane-pill">{{ inProgressTasks.length }}</span>
+        </button>
+        <button
+          type="button"
+          class="mobile-lane-tab"
+          [class.active]="selectedMobileLane === 'completed'"
+          (click)="selectedMobileLane = 'completed'"
+          [attr.aria-pressed]="selectedMobileLane === 'completed'"
+        >
+          <span class="lane-bullet green"></span>
+          <span>Completed</span>
+          <span class="mobile-lane-pill">{{ completedTasks.length }}</span>
+        </button>
+      </div>
+
       <!-- 3 Kanban Columns: To Do, In Progress, Completed -->
       <div class="kanban-columns-row">
         <!-- COLUMN 1: TO DO -->
         <div
           class="kanban-lane-card lane-todo"
+          [class.mobile-lane-hidden]="selectedMobileLane !== 'todo'"
           [class.drag-target-over]="dragOverColumn === 'To Do'"
           (dragover)="onDragOver($event, 'To Do')"
           (dragleave)="onDragLeave($event, 'To Do')"
@@ -427,6 +465,7 @@
         <!-- COLUMN 2: IN PROGRESS -->
         <div
           class="kanban-lane-card lane-progress"
+          [class.mobile-lane-hidden]="selectedMobileLane !== 'in_progress'"
           [class.drag-target-over]="dragOverColumn === 'In Progress'"
           (dragover)="onDragOver($event, 'In Progress')"
           (dragleave)="onDragLeave($event, 'In Progress')"
@@ -498,6 +537,7 @@
         <!-- COLUMN 3: COMPLETED -->
         <div
           class="kanban-lane-card lane-completed"
+          [class.mobile-lane-hidden]="selectedMobileLane !== 'completed'"
           [class.drag-target-over]="dragOverColumn === 'Completed'"
           (dragover)="onDragOver($event, 'Completed')"
           (dragleave)="onDragLeave($event, 'Completed')"

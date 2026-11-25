@@ -345,7 +345,7 @@
               <div class="workload-user-info">
                 <div class="avatar-circle">{{ mem.userName.slice(0, 2).toUpperCase() }}</div>
                 <div>
-                  <div class="user-fullname">{{ mem.userName }}</div>
+                  <div class="user-fullname" [title]="mem.userName">{{ mem.userName }}</div>
                   <div class="user-task-count">{{ mem.totalTasks }} total tasks</div>
                 </div>
               </div>
@@ -599,12 +599,13 @@
                       type="button"
                       [class.btn-done]="task.isCompleted || task.status === 'Completed'"
                       (click)="toggleTaskStatus(task)"
-                      title="Toggle task completion"
+                      [title]="(task.isCompleted || task.status === 'Completed') ? 'Reopen task' : 'Mark task as done'"
+                      [attr.aria-label]="(task.isCompleted || task.status === 'Completed') ? 'Reopen task' : 'Mark task as done'"
                     >
-                      <span class="material-symbols-outlined" style="font-size: 0.9rem;">
+                      <span class="material-symbols-outlined status-action-icon" style="font-size: 0.9rem;">
                         {{ (task.isCompleted || task.status === 'Completed') ? 'undo' : 'check' }}
                       </span>
-                      <span>{{ (task.isCompleted || task.status === 'Completed') ? 'Reopen' : 'Mark Done' }}</span>
+                      <span class="status-action-text">{{ (task.isCompleted || task.status === 'Completed') ? 'Reopen' : 'Mark Done' }}</span>
                     </button>
                   </td>
                 </tr>
