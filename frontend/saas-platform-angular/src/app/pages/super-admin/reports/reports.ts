@@ -43,7 +43,6 @@ export class Reports implements OnInit {
   // Real Database Table Data
   reportsRows: ReportTableRow[] = [];
   currentPage = 1;
-  totalPages = 1;
 
   // View All toggle (limit to 4 rows by default)
   isViewAll = false;
@@ -70,11 +69,41 @@ export class Reports implements OnInit {
     this.loadReportsData();
   }
 
+  get totalPages(): number {
+    if (!this.reportsRows || this.reportsRows.length === 0) {
+      return 1;
+    }
+    return Math.max(1, Math.ceil(this.reportsRows.length / this.pageSize));
+  }
+
   get displayedRows(): ReportTableRow[] {
     if (this.isViewAll) {
       return this.reportsRows;
     }
-    return this.reportsRows.slice(0, this.pageSize);
+    const safePage = Math.min(Math.max(1, this.currentPage), this.totalPages);
+    const startIndex = (safePage - 1) * this.pageSize;
+    return this.reportsRows.slice(startIndex, startIndex + this.pageSize);
+  }
+
+  prevPage() {
+    if (!this.isViewAll && this.currentPage > 1) {
+      this.currentPage--;
+      this.cdr.markForCheck();
+    }
+  }
+
+  nextPage() {
+    if (!this.isViewAll && this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.cdr.markForCheck();
+    }
+  }
+
+  goToPage(page: number) {
+    if (!this.isViewAll && page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+      this.cdr.markForCheck();
+    }
   }
 
   toggleViewAll() {
@@ -86,6 +115,7 @@ export class Reports implements OnInit {
     event.stopPropagation();
     this.selectedTopFilter = option;
     this.topFilterOpen = false;
+    this.currentPage = 1;
     this.loadReportsData();
   }
 
@@ -99,6 +129,7 @@ export class Reports implements OnInit {
 
   loadReportsData() {
     this.isLoading = true;
+    this.currentPage = 1;
     this.cdr.markForCheck();
 
     this.tenantService.getAll(1, 100).subscribe({
@@ -156,7 +187,6 @@ export class Reports implements OnInit {
           };
         });
 
-        this.totalPages = Math.max(1, Math.ceil(this.reportsRows.length / 4));
         this.isLoading = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();

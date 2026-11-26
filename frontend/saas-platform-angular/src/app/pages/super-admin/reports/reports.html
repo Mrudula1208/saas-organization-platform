@@ -94,11 +94,21 @@
       <!-- Pagination, View All and Export Buttons -->
       <div class="table-actions-toolbar">
         <div class="pagination-pill-group">
-          <button class="pagination-pill-btn" [disabled]="currentPage <= 1">
+          <button
+            class="pagination-pill-btn"
+            [disabled]="isViewAll || currentPage <= 1"
+            (click)="prevPage()"
+            title="Previous page"
+            aria-label="Previous page">
             <span class="material-symbols-outlined" style="font-size: 0.95rem;">keyboard_double_arrow_left</span>
           </button>
-          <button class="pagination-pill-btn active">{{ currentPage }}</button>
-          <button class="pagination-pill-btn" [disabled]="currentPage >= totalPages">
+          <button class="pagination-pill-btn active" [attr.aria-current]="'page'">{{ currentPage }}</button>
+          <button
+            class="pagination-pill-btn"
+            [disabled]="isViewAll || currentPage >= totalPages"
+            (click)="nextPage()"
+            title="Next page"
+            aria-label="Next page">
             <span class="material-symbols-outlined" style="font-size: 0.95rem;">keyboard_double_arrow_right</span>
           </button>
         </div>
