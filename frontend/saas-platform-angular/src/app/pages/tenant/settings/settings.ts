@@ -5,7 +5,9 @@ import { RouterModule } from '@angular/router';
 import { Auth, UserClaims } from '../../../core/services/auth';
 import { UserService } from '../../../core/services/user';
 import { TenantService } from '../../../core/services/tenant';
+import { BillingService } from '../../../core/services/billing';
 import { ThemeService } from '../../../core/services/theme';
+import { CurrentPlan } from '../../../models/payment.model';
 import { downloadBlobAsFile } from '../../../core/helpers';
 
 @Component({
@@ -46,6 +48,10 @@ export class Settings implements OnInit {
 
   twoFactorEnabled = false;
 
+  // Subscription Plan State (Billing Tab)
+  currentPlan: CurrentPlan | null = null;
+  isLoadingPlan = false;
+
   // Status & Feedback
   isLoading = false;
   isSaving = false;
@@ -65,6 +71,7 @@ export class Settings implements OnInit {
     private auth: Auth,
     private userService: UserService,
     private tenantService: TenantService,
+    private billingService: BillingService,
     public themeService: ThemeService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -82,6 +89,9 @@ export class Settings implements OnInit {
     this.isTenantAdmin = this.auth.hasRole(['TenantAdmin']);
     this.loadUserData();
     this.loadWorkspaceData();
+    if (this.isTenantAdmin) {
+      this.loadSubscriptionPlan();
+    }
   }
 
   setTab(tab: 'profile' | 'security' | 'notifications' | 'billing' | 'advanced') {
@@ -89,6 +99,9 @@ export class Settings implements OnInit {
       return;
     }
     this.activeTab = tab;
+    if (tab === 'billing' && !this.currentPlan && !this.isLoadingPlan) {
+      this.loadSubscriptionPlan();
+    }
   }
 
   get isDarkTheme(): boolean {
@@ -135,6 +148,23 @@ export class Settings implements OnInit {
         this.cdr.markForCheck();
       },
       error: () => {}
+    });
+  }
+
+  loadSubscriptionPlan() {
+    if (!this.isTenantAdmin) return;
+    this.isLoadingPlan = true;
+    this.billingService.getCurrentPlan().subscribe({
+      next: (plan) => {
+        this.currentPlan = plan;
+        this.isLoadingPlan = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.currentPlan = null;
+        this.isLoadingPlan = false;
+        this.cdr.markForCheck();
+      }
     });
   }
 

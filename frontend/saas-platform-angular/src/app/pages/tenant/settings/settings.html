@@ -233,15 +233,35 @@
           <p class="chart-card-sub chart-card-sub-spaced">Manage your organization subscription tier and resource allocations.</p>
 
           <div class="billing-summary-grid">
-            <div class="tier-card active-tier">
-              <div class="tier-badge">Current Plan</div>
-              <h3 class="tier-name">Enterprise Pro</h3>
-              <div class="tier-price">$399 <span class="tier-period">/ month</span></div>
-              <p class="tier-desc">Unlimited projects, dedicated support, 500GB SSD storage, custom domain integration.</p>
-              <a routerLink="/tenant/billing" class="btn-secondary-dark btn-manage-invoices-link">
-                Manage Invoices & Billing
-              </a>
-            </div>
+            @if (isLoadingPlan) {
+              <div class="tier-card plan-loading-card">
+                <div class="plan-spinner"></div>
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">Loading plan details...</span>
+              </div>
+            } @else if (currentPlan) {
+              <div class="tier-card active-tier">
+                <div class="tier-badge">Current Plan</div>
+                <h3 class="tier-name">{{ currentPlan.planName }} Plan</h3>
+                <div class="tier-price">${{ currentPlan.price }} <span class="tier-period">/ {{ (currentPlan.billingFrequency || 'month').toLowerCase() }}</span></div>
+                <p class="tier-desc">
+                  Includes up to {{ currentPlan.maxUsers }} team members and {{ currentPlan.maxProjects }} active projects.
+                </p>
+                <a routerLink="/tenant/billing" class="btn-secondary-dark btn-manage-invoices-link">
+                  Manage Invoices & Billing
+                </a>
+              </div>
+            } @else {
+              <div class="tier-card">
+                <div class="tier-badge" style="background: rgba(148, 163, 184, 0.15); color: var(--text-secondary);">Subscription Plan</div>
+                <h3 class="tier-name" style="font-size: 1.1rem;">Subscription Management</h3>
+                <p class="tier-desc" style="margin: 0.5rem 0 1.25rem 0;">
+                  View your current plan details, invoices, and upgrade options in the billing portal.
+                </p>
+                <a routerLink="/tenant/billing" class="btn-secondary-dark btn-manage-invoices-link">
+                  Open Billing & Subscriptions
+                </a>
+              </div>
+            }
           </div>
         </div>
       }
