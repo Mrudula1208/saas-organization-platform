@@ -361,8 +361,16 @@
       <div class="modal-container" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3 class="modal-title">Create Tenant Organization</h3>
-          <button class="modal-close" (click)="closeCreateModal()">&times;</button>
+          <button class="modal-close" (click)="closeCreateModal()" [disabled]="isCreatingTenant">&times;</button>
         </div>
+
+        @if (createModalError) {
+          <div class="api-error-alert animate-fade" style="margin-bottom: 1.25rem;">
+            <span class="material-symbols-outlined" style="font-size: 1.15rem;">error</span>
+            <span>{{ createModalError }}</span>
+          </div>
+        }
+
         <form (submit)="saveNewTenant()">
           <div class="form-group">
             <label class="form-label" for="new-name">Organization Name</label>
@@ -374,6 +382,7 @@
               [(ngModel)]="newTenant.name"
               name="name"
               (input)="onNewTenantNameChange()"
+              [disabled]="isCreatingTenant"
               required
             />
           </div>
@@ -385,6 +394,8 @@
               class="form-input"
               [(ngModel)]="newTenant.domain"
               name="domain"
+              (input)="onFormInput()"
+              [disabled]="isCreatingTenant"
               required
             />
           </div>
@@ -397,20 +408,29 @@
               placeholder="admin@example.com"
               [(ngModel)]="newTenant.contactEmail"
               name="email"
+              (input)="onFormInput()"
+              [disabled]="isCreatingTenant"
               required
             />
           </div>
           <div class="form-group">
             <label class="form-label" for="new-plan">Subscription Plan</label>
-            <select id="new-plan" class="form-select" [(ngModel)]="newTenant.plan" name="plan">
+            <select id="new-plan" class="form-select" [(ngModel)]="newTenant.plan" name="plan" (change)="onFormInput()" [disabled]="isCreatingTenant">
               <option value="Basic">Basic Plan ($15/mo)</option>
               <option value="Pro">Pro Plan ($45/mo)</option>
               <option value="Enterprise">Enterprise Plan ($180/mo)</option>
             </select>
           </div>
           <div class="modal-actions">
-            <button type="button" class="btn btn-outline" (click)="closeCreateModal()">Cancel</button>
-            <button type="submit" class="btn-create-tenant-cyan" style="padding: 0.6rem 1.25rem;">Create Tenant</button>
+            <button type="button" class="btn btn-outline" (click)="closeCreateModal()" [disabled]="isCreatingTenant">Cancel</button>
+            <button type="submit" class="btn-create-tenant-cyan" style="padding: 0.6rem 1.25rem;" [disabled]="isCreatingTenant">
+              @if (isCreatingTenant) {
+                <span class="material-symbols-outlined spinning" style="font-size: 1.05rem; display: inline-block;">progress_activity</span>
+                <span>Creating...</span>
+              } @else {
+                <span>Create Tenant</span>
+              }
+            </button>
           </div>
         </form>
       </div>

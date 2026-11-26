@@ -57,6 +57,8 @@ export class Tenants implements OnInit, OnDestroy {
 
   // Form states
   newTenant = { name: '', plan: 'Basic', contactEmail: '', domain: '' };
+  createModalError = '';
+  isCreatingTenant = false;
   selectedTenant: Tenant | null = null;
   editTenantForm = { id: '', name: '', plan: '', contactEmail: '', domain: '', status: '' };
 
@@ -346,14 +348,26 @@ export class Tenants implements OnInit, OnDestroy {
   // CREATE
   openCreateModal() {
     this.newTenant = { name: '', plan: 'Basic', contactEmail: '', domain: '' };
+    this.createModalError = '';
+    this.isCreatingTenant = false;
     this.isCreateModalOpen = true;
   }
 
   closeCreateModal() {
+    if (this.isCreatingTenant) return;
+    this.createModalError = '';
+    this.isCreatingTenant = false;
     this.isCreateModalOpen = false;
   }
 
+  onFormInput() {
+    if (this.createModalError) {
+      this.createModalError = '';
+    }
+  }
+
   onNewTenantNameChange() {
+    this.onFormInput();
     if (this.newTenant.name) {
       this.newTenant.domain = `${this.newTenant.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.saasapp.com`;
     } else {
@@ -362,39 +376,34 @@ export class Tenants implements OnInit, OnDestroy {
   }
 
   saveNewTenant() {
-    if (!this.newTenant.name || !this.newTenant.contactEmail) return;
+    if (this.isCreatingTenant) return;
+    if (!this.newTenant.name?.trim() || !this.newTenant.contactEmail?.trim()) {
+      this.createModalError = 'Please provide an organization name and contact email.';
+      return;
+    }
+
+    this.createModalError = '';
+    this.isCreatingTenant = true;
+    this.cdr.markForCheck();
 
     this.tenantService.create(this.newTenant).subscribe({
       next: (created) => {
+        this.isCreatingTenant = false;
         if (created) {
           this.filteredTenants.unshift(created);
           this.totalCount++;
         }
         this.loadTenants();
         this.closeCreateModal();
+        this.cdr.markForCheck();
       },
-      error: () => {
-        // Optimistic local add
-        const fallbackTenant: Tenant = {
-          id: `t-${Date.now()}`,
-          name: this.newTenant.name,
-          domain: this.newTenant.domain,
-          contactEmail: this.newTenant.contactEmail,
-          contactPhone: '',
-          subscriptionPlanId: '',
-          logoImageUrl: null,
-          isDeleted: false,
-          plan: this.newTenant.plan,
-          status: 'Active',
-          isActive: true,
-          createdAt: new Date().toISOString(),
-          usersCount: 1,
-          projectsCount: 1,
-          monthlyRevenue: this.newTenant.plan === 'Enterprise' ? 180 : (this.newTenant.plan === 'Pro' ? 45 : 15)
-        };
-        this.filteredTenants.unshift(fallbackTenant);
-        this.totalCount++;
-        this.closeCreateModal();
+      error: (err) => {
+        this.isCreatingTenant = false;
+        this.createModalError = getErrorMessage(
+          err,
+          'Failed to create organization tenant. Please verify the domain or email and try again.'
+        );
+        this.cdr.markForCheck();
       }
     });
   }
