@@ -80,28 +80,64 @@ namespace SaaSPlatform.API
             // 🔄 FluentValidation
             builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
 
+            // 🌐 CORS: Restrict to confirmed Netlify production, staging, and local dev origins
+            var corsOriginsConfig = builder.Configuration["Cors:AllowedOrigins"]
+                ?? builder.Configuration["Cors__AllowedOrigins"]
+                ?? Environment.GetEnvironmentVariable("Cors__AllowedOrigins");
+
+            var allowedOrigins = (corsOriginsConfig ?? "")
+                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(o => o.Trim())
+                .Where(o => !string.IsNullOrEmpty(o))
+                .ToList();
+
+            if (allowedOrigins.Count == 0)
+            {
+                allowedOrigins.Add("https://saas-platform-app.netlify.app");
+                allowedOrigins.Add("http://localhost:4200");
+            }
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowAngular", policy =>
                 {
-                    policy.SetIsOriginAllowed(origin => true)
-                          .AllowAnyHeader()
-                          .AllowAnyMethod()
-                          .AllowCredentials()
-                          .WithExposedHeaders("Content-Disposition");
+                    policy.SetIsOriginAllowed(origin =>
+                    {
+                        if (string.IsNullOrWhiteSpace(origin)) return false;
+                        return allowedOrigins.Any(allowed =>
+                        {
+                            if (allowed.Contains("*"))
+                            {
+                                var pattern = "^" + System.Text.RegularExpressions.Regex.Escape(allowed).Replace("\\*", ".*") + "$";
+                                return System.Text.RegularExpressions.Regex.IsMatch(origin, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                            }
+                            return string.Equals(origin.TrimEnd('/'), allowed.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+                        });
+                    })
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials()
+                    .WithExposedHeaders("Content-Disposition");
                 });
             });
 
-            var jwtKey = builder.Configuration["Jwt:Key"];
+            // 🔑 Read production secrets from environment variables or configuration
+            var jwtKey = builder.Configuration["Jwt:Key"]
+                ?? builder.Configuration["Jwt__Key"]
+                ?? Environment.GetEnvironmentVariable("Jwt__Key");
+
             if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
             {
-                throw new InvalidOperationException("Jwt:Key is not configured or is less than 32 characters.");
+                throw new InvalidOperationException("Jwt:Key is not configured or is less than 32 characters. Ensure Jwt:Key or environment variable Jwt__Key is set.");
             }
 
-            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? builder.Configuration["ConnectionStrings__DefaultConnection"]
+                ?? Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+                throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured. Ensure ConnectionStrings:DefaultConnection or environment variable ConnectionStrings__DefaultConnection is set.");
             }
 
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
