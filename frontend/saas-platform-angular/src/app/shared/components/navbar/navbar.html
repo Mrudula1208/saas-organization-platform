@@ -64,13 +64,9 @@
 
     <div class="profile-menu">
       <button class="profile-trigger" (click)="toggleProfile()" aria-label="User Profile Menu">
-        @if (user()?.email === 'admin@saas.com') {
-          <img class="profile-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&q=80&w=100" alt="Super Admin Avatar" />
-        } @else if (user()?.email === 'tenant@acme.com') {
-          <img class="profile-avatar" src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=100" alt="Tenant Admin Avatar" />
-        } @else {
-          <div class="avatar-fallback">{{ getInitials() }}</div>
-        }
+        <div class="avatar-fallback" [style.background]="getUserAvatarBg()" style="color: #ffffff; font-weight: 700; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.12);">
+          {{ getInitials() }}
+        </div>
         <div class="profile-info">
           <div class="profile-name">{{ user()?.fullName || 'User' }}</div>
           <div class="profile-role">{{ getRoleLabel(user()?.role) }}</div>

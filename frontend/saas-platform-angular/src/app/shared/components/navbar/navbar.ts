@@ -115,6 +115,17 @@ export class Navbar implements OnInit {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   }
 
+  getUserAvatarBg(): string {
+    const role = this.user()?.role;
+    switch (role) {
+      case 'SuperAdmin': return '#6366F1';
+      case 'TenantAdmin': return '#2563EB';
+      case 'Manager': return '#0D9488';
+      case 'Member': return '#10B981';
+      default: return '#4F46E5';
+    }
+  }
+
   getNotifIcon(notif: AppNotification): string {
     if (!notif.isRead) return 'notifications_active';
     return 'notifications';

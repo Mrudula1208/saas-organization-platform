@@ -30,6 +30,12 @@
           <span>New Task</span>
         </a>
       }
+      @if (isMember) {
+        <a routerLink="/tenant/tasks" class="btn-primary-action">
+          <span class="material-symbols-outlined">task_alt</span>
+          <span>My Task Board</span>
+        </a>
+      }
     </div>
   </div>
 
@@ -443,7 +449,7 @@
                       <strong>{{ p.progressPercent }}%</strong>
                     </div>
                     <div class="table-progress-bar">
-                      <div class="progress-bar-fill" [style.width.%]="p.progressPercent"></div>
+                      <div class="progress-bar-fill" [style.width.%]="p.progressPercent" [class.fill-completed]="p.progressPercent === 100"></div>
                     </div>
                   </div>
                 </td>
@@ -553,6 +559,18 @@
           </a>
         </div>
 
+        @if (myTotalTasks > 0) {
+          <div class="member-progress-strip">
+            <div class="progress-meta">
+              <span class="progress-status-label">{{ myCompletedTasks }} of {{ myTotalTasks }} deliverables completed</span>
+              <span class="progress-pct-badge" [class.pct-complete]="myCompletionRate === 100">{{ myCompletionRate }}% done</span>
+            </div>
+            <div class="member-progress-track">
+              <div class="member-progress-fill" [style.width.%]="myCompletionRate" [class.fill-complete]="myCompletionRate === 100"></div>
+            </div>
+          </div>
+        }
+
         <div class="table-responsive">
           <table class="simple-table">
             <thead>
@@ -611,9 +629,20 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="5" class="table-empty-cell">
-                    <span class="material-symbols-outlined" style="font-size: 2rem; color: #10B981; display: block; margin-bottom: 0.4rem;">task_alt</span>
-                    You have no tasks assigned right now. Great job!
+                  <td colspan="5" class="table-empty-cell" style="padding: 2.5rem 1rem;">
+                    <div class="member-empty-wrap">
+                      <div class="empty-icon-ring">
+                        <span class="material-symbols-outlined" style="font-size: 2.2rem; color: #10B981;">task_alt</span>
+                      </div>
+                      <h3 style="font-size: 1rem; font-weight: 700; color: var(--text-heading); margin: 0.5rem 0 0.25rem;">You're All Caught Up</h3>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary); max-width: 340px; margin: 0 auto 1rem;">
+                        No pending deliverables assigned to you right now. Explore active workspace tasks or collaborate with your team.
+                      </p>
+                      <a routerLink="/tenant/tasks" class="btn-outline-action" style="display: inline-flex;">
+                        <span class="material-symbols-outlined" style="font-size: 1rem;">checklist</span>
+                        <span>Open Task Board</span>
+                      </a>
+                    </div>
                   </td>
                 </tr>
               }
@@ -676,6 +705,41 @@
             }
           </div>
         </div>
+
+        <!-- Workspace Projects Context for Members -->
+        @if (workspaceProjects.length > 0) {
+          <div class="dash-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-head-title">Workspace Projects</h2>
+                <p class="card-head-sub">Active team initiatives</p>
+              </div>
+              <a routerLink="/tenant/projects" class="btn-outline-action" title="View all projects">
+                <span>View</span>
+                <span class="material-symbols-outlined" style="font-size: 0.95rem;">chevron_right</span>
+              </a>
+            </div>
+
+            <div class="member-projects-list">
+              @for (p of workspaceProjects.slice(0, 3); track p.id) {
+                <div class="member-project-item">
+                  <div class="project-item-top">
+                    <span class="project-item-name">{{ p.name }}</span>
+                    <span class="badge-priority" [class.priority-high]="p.priority === 'High'" [class.priority-med]="p.priority === 'Medium'" [class.priority-low]="p.priority === 'Low'">
+                      {{ p.priority }}
+                    </span>
+                  </div>
+                  <div class="project-mini-progress">
+                    <div class="mini-progress-bar">
+                      <div class="mini-progress-fill" [style.width.%]="p.progressPercent" [class.fill-done]="p.progressPercent === 100"></div>
+                    </div>
+                    <span class="mini-progress-label">{{ p.progressPercent }}%</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
       </div>
     </div>
   }

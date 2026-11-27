@@ -19,7 +19,9 @@
         <a href="#features" (click)="closeMenu()" id="nav-features">Features</a>
         <a href="#pricing" (click)="closeMenu()" id="nav-pricing">Pricing</a>
         <a href="#roles" (click)="closeMenu()" id="nav-roles">Roles</a>
+        <a href="#testimonials" (click)="closeMenu()" id="nav-reviews">Reviews</a>
         <a href="#how" (click)="closeMenu()" id="nav-how">How It Works</a>
+        <a href="#contact" (click)="closeMenu()" id="nav-contact">Contact</a>
         <div class="lp-nav-mobile-actions">
           <a routerLink="/login" class="lp-nav-btn-signin" (click)="closeMenu()">Sign In</a>
           <a routerLink="/register-tenant" class="lp-nav-btn-register" (click)="closeMenu()">Register Workspace</a>
@@ -82,623 +84,28 @@
       </div>
     </section>
 
-    <!-- ============ PRODUCT SHOWCASE ============ -->
-    <section class="lp-section lp-showcase-section" id="features">
+    <!-- ============ FEATURES (CORE CAPABILITIES) ============ -->
+    <section class="lp-section" id="features">
       <div class="lp-container">
-        <!-- Showcase Header -->
-        <div class="lp-showcase-head">
-          <span class="lp-showcase-kicker">PRODUCT SHOWCASE</span>
-          <h2 class="lp-showcase-title">
-            Everything you need to manage your<br />
-            <span class="lp-highlight-blue">workspace, projects</span> and <span class="lp-highlight-blue">tasks</span>
-          </h2>
-          <p class="lp-showcase-desc">
-            A clean and simple workspace to help teams collaborate, track progress and get things done — all in one place.
-          </p>
+        <div class="lp-head reveal">
+          <span class="lp-kicker">CORE CAPABILITIES</span>
+          <h2>Engineered for Multi-Tenant Scale</h2>
+          <p>Everything your enterprise needs to isolate organizations, enforce RBAC, and deliver securely.</p>
         </div>
-
-        <!-- 2-Column Showcase Grid -->
-        <div class="lp-showcase-grid">
-          <!-- Left Column: App Dashboard Mockup Window -->
-          <div class="lp-mockup-window">
-            <!-- Sidebar -->
-            <aside class="lp-mockup-sidebar">
-              <div class="lp-mockup-brand">
-                <span class="lp-mockup-brand-icon material-symbols-outlined">hub</span>
-                <span class="lp-mockup-brand-text">SaaS Platform</span>
-              </div>
-              <nav class="lp-mockup-menu">
-                <button type="button" id="mockup-nav-dashboard" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'workspace'" (click)="setActiveShowcaseTab('workspace')">
-                  <span class="material-symbols-outlined">dashboard</span>
-                  <span>Dashboard</span>
-                </button>
-                <button type="button" id="mockup-nav-orgs" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'workspace'" (click)="setActiveShowcaseTab('workspace')">
-                  <span class="material-symbols-outlined">corporate_fare</span>
-                  <span>Organizations</span>
-                </button>
-                <button type="button" id="mockup-nav-projects" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'projects'" (click)="setActiveShowcaseTab('projects')">
-                  <span class="material-symbols-outlined">folder</span>
-                  <span>Projects</span>
-                </button>
-                <button type="button" id="mockup-nav-tasks" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'tasks'" (click)="setActiveShowcaseTab('tasks')">
-                  <span class="material-symbols-outlined">check_box</span>
-                  <span>Tasks</span>
-                </button>
-                <button type="button" id="mockup-nav-users" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'team'" (click)="setActiveShowcaseTab('team')">
-                  <span class="material-symbols-outlined">group</span>
-                  <span>Users</span>
-                </button>
-                <button type="button" id="mockup-nav-reports" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'reports'" (click)="setActiveShowcaseTab('reports')">
-                  <span class="material-symbols-outlined">bar_chart</span>
-                  <span>Reports</span>
-                </button>
-                <button type="button" id="mockup-nav-settings" class="lp-mockup-nav-item" [class.active]="activeShowcaseTab() === 'settings'" (click)="setActiveShowcaseTab('settings')">
-                  <span class="material-symbols-outlined">settings</span>
-                  <span>Settings</span>
-                </button>
-              </nav>
-            </aside>
-
-            <!-- Main Dashboard Canvas (Light mode theme exactly as shown in screenshot) -->
-            <div class="lp-mockup-content">
-              <!-- Top bar -->
-              <div class="lp-mockup-topbar">
-                <div class="lp-mockup-org-pill">
-                  <span>Acme Corp</span>
-                  <span class="material-symbols-outlined lp-pill-arrow">expand_more</span>
-                </div>
-                <div class="lp-mockup-user-pill">
-                  <span class="lp-mockup-avatar">M</span>
-                  <span class="lp-mockup-user-name">Mrudula More</span>
-                  <span class="material-symbols-outlined lp-pill-arrow">expand_more</span>
-                </div>
-              </div>
-
-              <!-- View 1: Default Workspace & Dashboard (matches image 100%) -->
-              @if (activeShowcaseTab() === 'workspace') {
-                <div class="lp-mockup-body">
-                  <!-- Greeting -->
-                  <div class="lp-mockup-greeting">
-                    <h3>Welcome back, Mrudula!</h3>
-                    <p>Here's what's happening with your workspace today.</p>
-                  </div>
-
-                  <!-- 4 Stat Metric Cards -->
-                  <div class="lp-mockup-stats-row">
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-blue">
-                        <span class="material-symbols-outlined">grid_view</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Total Projects</span>
-                        <span class="lp-stat-val">4</span>
-                      </div>
-                    </div>
-
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-cyan">
-                        <span class="material-symbols-outlined">assignment</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Total Tasks</span>
-                        <span class="lp-stat-val">12</span>
-                      </div>
-                    </div>
-
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-indigo">
-                        <span class="material-symbols-outlined">group</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Active Members</span>
-                        <span class="lp-stat-val">3</span>
-                      </div>
-                    </div>
-
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-amber">
-                        <span class="material-symbols-outlined">schedule</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Pending Tasks</span>
-                        <span class="lp-stat-val">5</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Bottom 2-Column Split: Project Overview & Recent Tasks -->
-                  <div class="lp-mockup-split-row">
-                    <!-- Project Overview Card -->
-                    <div class="lp-mockup-panel lp-overview-panel">
-                      <h4 class="lp-panel-title">Project Overview</h4>
-                      <div class="lp-donut-section">
-                        <!-- SVG Donut Chart with center label -->
-                        <div class="lp-donut-wrapper">
-                          <svg class="lp-donut-svg" viewBox="0 0 100 100">
-                            <!-- Background track -->
-                            <circle cx="50" cy="50" r="38" class="donut-bg" />
-                            <!-- In Progress: 2/4 (50%) -> length 119.38 -->
-                            <circle cx="50" cy="50" r="38" class="donut-slice slice-blue"
-                              stroke-dasharray="119.38 238.76" stroke-dashoffset="0" />
-                            <!-- Completed: 1/4 (25%) -> length 59.69 -->
-                            <circle cx="50" cy="50" r="38" class="donut-slice slice-green"
-                              stroke-dasharray="59.69 238.76" stroke-dashoffset="-119.38" />
-                            <!-- Not Started: 1/4 (25%) -> length 59.69 -->
-                            <circle cx="50" cy="50" r="38" class="donut-slice slice-cyan"
-                              stroke-dasharray="59.69 238.76" stroke-dashoffset="-179.07" />
-                          </svg>
-                          <div class="lp-donut-label">
-                            <span class="donut-total">4</span>
-                            <span class="donut-sub">Total Projects</span>
-                          </div>
-                        </div>
-
-                        <!-- Donut Legend -->
-                        <div class="lp-donut-legend">
-                          <div class="legend-row">
-                            <span class="legend-dot dot-blue"></span>
-                            <span class="legend-name">In Progress</span>
-                            <span class="legend-val">2</span>
-                          </div>
-                          <div class="legend-row">
-                            <span class="legend-dot dot-green"></span>
-                            <span class="legend-name">Completed</span>
-                            <span class="legend-val">1</span>
-                          </div>
-                          <div class="legend-row">
-                            <span class="legend-dot dot-cyan"></span>
-                            <span class="legend-name">Not Started</span>
-                            <span class="legend-val">1</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Recent Tasks Card -->
-                    <div class="lp-mockup-panel lp-tasks-panel">
-                      <h4 class="lp-panel-title">Recent Tasks</h4>
-                      <div class="lp-table-wrapper">
-                        <table class="lp-mini-table">
-                          <thead>
-                            <tr>
-                              <th>Task</th>
-                              <th>Project</th>
-                              <th>Status</th>
-                              <th>Due Date</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr>
-                              <td class="task-name">Design Login Page</td>
-                              <td class="task-project">Website Redesign</td>
-                              <td><span class="status-badge badge-blue">In Progress</span></td>
-                              <td class="task-date">Oct 28, 2025</td>
-                            </tr>
-                            <tr>
-                              <td class="task-name">API Integration</td>
-                              <td class="task-project">Mobile App</td>
-                              <td><span class="status-badge badge-amber">To Do</span></td>
-                              <td class="task-date">Oct 30, 2025</td>
-                            </tr>
-                            <tr>
-                              <td class="task-name">Database Setup</td>
-                              <td class="task-project">Backend Service</td>
-                              <td><span class="status-badge badge-green">Completed</span></td>
-                              <td class="task-date">Oct 26, 2025</td>
-                            </tr>
-                            <tr>
-                              <td class="task-name">UI Testing</td>
-                              <td class="task-project">Web Portal</td>
-                              <td><span class="status-badge badge-blue">In Progress</span></td>
-                              <td class="task-date">Oct 27, 2025</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- View 2: Project Management -->
-              @if (activeShowcaseTab() === 'projects') {
-                <div class="lp-mockup-body">
-                  <div class="lp-mockup-greeting">
-                    <h3>Project Portfolio</h3>
-                    <p>Track sprints, milestones, and deliverables in real time.</p>
-                  </div>
-                  <div class="lp-alt-projects-list">
-                    <div class="lp-alt-project-card">
-                      <div class="proj-head">
-                        <div>
-                          <strong>Website Redesign</strong>
-                          <span class="proj-tag">Active Sprint</span>
-                        </div>
-                        <span class="status-badge badge-blue">75% Completed</span>
-                      </div>
-                      <div class="proj-bar"><div class="proj-progress" style="width: 75%"></div></div>
-                      <div class="proj-foot">
-                        <span>4 Assignees</span>
-                        <span>Deadline: Oct 28, 2025</span>
-                      </div>
-                    </div>
-                    <div class="lp-alt-project-card">
-                      <div class="proj-head">
-                        <div>
-                          <strong>Mobile App</strong>
-                          <span class="proj-tag">Phase 2</span>
-                        </div>
-                        <span class="status-badge badge-amber">40% Completed</span>
-                      </div>
-                      <div class="proj-bar"><div class="proj-progress" style="width: 40%"></div></div>
-                      <div class="proj-foot">
-                        <span>3 Assignees</span>
-                        <span>Deadline: Nov 15, 2025</span>
-                      </div>
-                    </div>
-                    <div class="lp-alt-project-card">
-                      <div class="proj-head">
-                        <div>
-                          <strong>Backend Service Migration</strong>
-                          <span class="proj-tag">Infrastructure</span>
-                        </div>
-                        <span class="status-badge badge-green">100% Completed</span>
-                      </div>
-                      <div class="proj-bar"><div class="proj-progress" style="width: 100%"></div></div>
-                      <div class="proj-foot">
-                        <span>2 Assignees</span>
-                        <span>Delivered: Oct 26, 2025</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- View 3: Task Tracking Kanban -->
-              @if (activeShowcaseTab() === 'tasks') {
-                <div class="lp-mockup-body">
-                  <div class="lp-mockup-greeting">
-                    <h3>Sprint Task Board</h3>
-                    <p>Drag-and-drop workflow tracking across all active projects.</p>
-                  </div>
-                  <div class="lp-kanban-cols">
-                    <div class="kanban-col">
-                      <div class="col-header"><span>TO DO</span> <span class="col-count">2</span></div>
-                      <div class="kanban-card">
-                        <span class="k-tag amber">Mobile App</span>
-                        <div class="k-title">API Integration</div>
-                        <div class="k-meta"><span class="priority high">High</span> <span>Oct 30</span></div>
-                      </div>
-                      <div class="kanban-card">
-                        <span class="k-tag cyan">Web Portal</span>
-                        <div class="k-title">OAuth2 Social Login</div>
-                        <div class="k-meta"><span class="priority med">Medium</span> <span>Nov 02</span></div>
-                      </div>
-                    </div>
-                    <div class="kanban-col">
-                      <div class="col-header"><span>IN PROGRESS</span> <span class="col-count">2</span></div>
-                      <div class="kanban-card">
-                        <span class="k-tag blue">Website Redesign</span>
-                        <div class="k-title">Design Login Page</div>
-                        <div class="k-meta"><span class="priority high">High</span> <span>Oct 28</span></div>
-                      </div>
-                      <div class="kanban-card">
-                        <span class="k-tag cyan">Web Portal</span>
-                        <div class="k-title">UI Testing & QA</div>
-                        <div class="k-meta"><span class="priority med">Medium</span> <span>Oct 27</span></div>
-                      </div>
-                    </div>
-                    <div class="kanban-col">
-                      <div class="col-header"><span>COMPLETED</span> <span class="col-count">1</span></div>
-                      <div class="kanban-card">
-                        <span class="k-tag green">Backend Service</span>
-                        <div class="k-title">Database Setup & Migrations</div>
-                        <div class="k-meta"><span class="priority done">Done</span> <span>Oct 26</span></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- View 4: Team Collaboration & Roles -->
-              @if (activeShowcaseTab() === 'team') {
-                <div class="lp-mockup-body">
-                  <div class="lp-mockup-greeting">
-                    <h3>Team &amp; Role-Based Access</h3>
-                    <p>Manage members, granular permissions, and security roles.</p>
-                  </div>
-                  <div class="lp-team-list">
-                    <div class="lp-team-item">
-                      <div class="t-avatar bg-blue">MM</div>
-                      <div class="t-info">
-                        <strong>Mrudula More</strong>
-                        <span>mrudula&#64;acme.com</span>
-                      </div>
-                      <span class="t-role badge-ta">TenantAdmin</span>
-                      <span class="t-status active">Active</span>
-                    </div>
-                    <div class="lp-team-item">
-                      <div class="t-avatar bg-indigo">SJ</div>
-                      <div class="t-info">
-                        <strong>Sarah Jenkins</strong>
-                        <span>sarah&#64;acme.com</span>
-                      </div>
-                      <span class="t-role badge-mg">Manager</span>
-                      <span class="t-status active">Active</span>
-                    </div>
-                    <div class="lp-team-item">
-                      <div class="t-avatar bg-emerald">AR</div>
-                      <div class="t-info">
-                        <strong>Alex Rivera</strong>
-                        <span>alex&#64;acme.com</span>
-                      </div>
-                      <span class="t-role badge-mb">Member</span>
-                      <span class="t-status active">Active</span>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- View 5: Reports & Analytics -->
-              @if (activeShowcaseTab() === 'reports') {
-                <div class="lp-mockup-body">
-                  <div class="lp-mockup-greeting">
-                    <div class="lp-greeting-split">
-                      <div>
-                        <h3>Reports &amp; Data Exports</h3>
-                        <p>Generate native Excel (.xlsx) and PDF reports with 1-click downloads.</p>
-                      </div>
-                      <div class="lp-mockup-export-actions">
-                        <button class="lp-mini-btn btn-excel">
-                          <span class="material-symbols-outlined">table_view</span>
-                          <span>Export Excel</span>
-                        </button>
-                        <button class="lp-mini-btn btn-pdf">
-                          <span class="material-symbols-outlined">picture_as_pdf</span>
-                          <span>Export PDF</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Reports Metric Cards -->
-                  <div class="lp-mockup-stats-row">
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-blue">
-                        <span class="material-symbols-outlined">analytics</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Reports Generated</span>
-                        <span class="lp-stat-val">28</span>
-                      </div>
-                    </div>
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-cyan">
-                        <span class="material-symbols-outlined">schedule_send</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Scheduled Jobs</span>
-                        <span class="lp-stat-val">4</span>
-                      </div>
-                    </div>
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-indigo">
-                        <span class="material-symbols-outlined">verified</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Audit Log Entries</span>
-                        <span class="lp-stat-val">142</span>
-                      </div>
-                    </div>
-                    <div class="lp-mockup-stat-card">
-                      <div class="lp-stat-icon-wrap icon-amber">
-                        <span class="material-symbols-outlined">cloud_download</span>
-                      </div>
-                      <div class="lp-stat-meta">
-                        <span class="lp-stat-title">Export Speed</span>
-                        <span class="lp-stat-val">0.4s</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Reports List Table -->
-                  <div class="lp-mockup-panel">
-                    <h4 class="lp-panel-title">Recent Workspace Exports</h4>
-                    <div class="lp-table-wrapper">
-                      <table class="lp-mini-table">
-                        <thead>
-                          <tr>
-                            <th>Report Name</th>
-                            <th>Format</th>
-                            <th>Generated By</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td class="task-name">Q3 Sprint Velocity &amp; Delivery</td>
-                            <td><span class="status-badge badge-green">XLSX</span></td>
-                            <td class="task-project">Mrudula More</td>
-                            <td class="task-date">Oct 26, 2025</td>
-                            <td><span class="status-badge badge-blue">Ready</span></td>
-                          </tr>
-                          <tr>
-                            <td class="task-name">Workspace Audit Trail Log</td>
-                            <td><span class="status-badge badge-amber">PDF</span></td>
-                            <td class="task-project">Sarah Jenkins</td>
-                            <td class="task-date">Oct 25, 2025</td>
-                            <td><span class="status-badge badge-blue">Ready</span></td>
-                          </tr>
-                          <tr>
-                            <td class="task-name">User Utilization &amp; Plan Cap</td>
-                            <td><span class="status-badge badge-green">XLSX</span></td>
-                            <td class="task-project">System Auto</td>
-                            <td class="task-date">Oct 24, 2025</td>
-                            <td><span class="status-badge badge-blue">Ready</span></td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- View 6: Workspace & Tenant Settings -->
-              @if (activeShowcaseTab() === 'settings') {
-                <div class="lp-mockup-body">
-                  <div class="lp-mockup-greeting">
-                    <h3>Workspace &amp; Tenant Configuration</h3>
-                    <p>Tenant isolation, domain branding, and organizational security policies.</p>
-                  </div>
-
-                  <div class="lp-settings-grid">
-                    <!-- General Tenant Info -->
-                    <div class="lp-settings-card">
-                      <div class="settings-card-head">
-                        <span class="material-symbols-outlined">corporate_fare</span>
-                        <strong>Organization Details</strong>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">Tenant Identifier</span>
-                        <div class="field-value-pill">
-                          <span class="material-symbols-outlined">verified_user</span>
-                          <code>tenant-acme-corp</code>
-                        </div>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">Custom Subdomain</span>
-                        <span class="field-value">acme.saasplatform.com</span>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">Primary Admin</span>
-                        <span class="field-value">mrudula&#64;acme.com (TenantAdmin)</span>
-                      </div>
-                    </div>
-
-                    <!-- Security & Plan Status -->
-                    <div class="lp-settings-card">
-                      <div class="settings-card-head">
-                        <span class="material-symbols-outlined">security</span>
-                        <strong>Security &amp; Subscription</strong>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">Current Plan</span>
-                        <div class="field-row">
-                          <span class="status-badge badge-blue">Pro Tier ($45/mo)</span>
-                          <span class="field-hint">Renews Nov 2025</span>
-                        </div>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">User Seat Quota</span>
-                        <div class="settings-quota-bar">
-                          <div class="quota-progress" style="width: 20%"></div>
-                        </div>
-                        <span class="field-hint">10 / 50 seats allocated (20%)</span>
-                      </div>
-                      <div class="settings-field">
-                        <span class="field-label">JWT Scoped Authorization</span>
-                        <span class="status-badge badge-green">Enforced Strictly</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-
-          <!-- Right Column: 4 Feature Cards (exact text and icons from screenshot) -->
-          <div class="lp-showcase-features">
-            <!-- 1. Workspace Management -->
-            <div class="lp-showcase-card"
-                 [class.active]="activeShowcaseTab() === 'workspace'"
-                 (click)="setActiveShowcaseTab('workspace')"
-                 role="button"
-                 tabindex="0"
-                 (keydown.enter)="setActiveShowcaseTab('workspace')">
-              <div class="lp-sc-icon-wrap">
-                <span class="material-symbols-outlined">grid_view</span>
-              </div>
-              <div class="lp-sc-content">
-                <h3>Workspace Management</h3>
-                <p>Create and manage multiple organizations with dedicated tenants and secure access control.</p>
-              </div>
-            </div>
-
-            <!-- 2. Project Management -->
-            <div class="lp-showcase-card"
-                 [class.active]="activeShowcaseTab() === 'projects'"
-                 (click)="setActiveShowcaseTab('projects')"
-                 role="button"
-                 tabindex="0"
-                 (keydown.enter)="setActiveShowcaseTab('projects')">
-              <div class="lp-sc-icon-wrap">
-                <span class="material-symbols-outlined">folder</span>
-              </div>
-              <div class="lp-sc-content">
-                <h3>Project Management</h3>
-                <p>Organize projects, assign team members, track progress and manage deadlines with ease.</p>
-              </div>
-            </div>
-
-            <!-- 3. Task Tracking -->
-            <div class="lp-showcase-card"
-                 [class.active]="activeShowcaseTab() === 'tasks'"
-                 (click)="setActiveShowcaseTab('tasks')"
-                 role="button"
-                 tabindex="0"
-                 (keydown.enter)="setActiveShowcaseTab('tasks')">
-              <div class="lp-sc-icon-wrap">
-                <span class="material-symbols-outlined">check_box</span>
-              </div>
-              <div class="lp-sc-content">
-                <h3>Task Tracking</h3>
-                <p>Break down work into tasks, set priorities and monitor completion status in real time.</p>
-              </div>
-            </div>
-
-            <!-- 4. Team Collaboration -->
-            <div class="lp-showcase-card"
-                 [class.active]="activeShowcaseTab() === 'team'"
-                 (click)="setActiveShowcaseTab('team')"
-                 role="button"
-                 tabindex="0"
-                 (keydown.enter)="setActiveShowcaseTab('team')">
-              <div class="lp-sc-icon-wrap">
-                <span class="material-symbols-outlined">group</span>
-              </div>
-              <div class="lp-sc-content">
-                <h3>Team Collaboration</h3>
-                <p>Work together with your team, share updates and stay aligned across all projects.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bottom CTA Banner (exact match from screenshot) -->
-        <div class="lp-showcase-cta">
-          <div class="lp-cta-left">
-            <div class="lp-cta-icon-box">
-              <span class="material-symbols-outlined">rocket_launch</span>
-            </div>
-            <div class="lp-cta-text">
-              <h3>Ready to explore the platform?</h3>
-              <p>Experience how our multi-tenant SaaS platform helps teams work smarter and achieve more.</p>
-            </div>
-          </div>
-          <div class="lp-cta-actions">
-            <a routerLink="/register-tenant" class="lp-btn-cta-primary" id="cta-explore">
-              <span>Explore Platform</span>
-              <span class="material-symbols-outlined">arrow_forward</span>
-            </a>
-            <a routerLink="/login" class="lp-btn-cta-signin" id="cta-signin">Sign In</a>
-          </div>
+        <div class="lp-features">
+          @for (f of features; track f.title; let i = $index) {
+            <article class="lp-feature reveal" [style.transition-delay.ms]="i * 80">
+              <span class="lp-feature-icon material-symbols-outlined">{{ f.icon }}</span>
+              <h3>{{ f.title }}</h3>
+              <p>{{ f.text }}</p>
+            </article>
+          }
         </div>
       </div>
     </section>
 
     <!-- ============ PRICING (dynamic from API) ============ -->
-    <section class="lp-section" id="pricing">
+    <section class="lp-section lp-section-alt" id="pricing">
       <div class="lp-container">
         <div class="lp-head reveal">
           <span class="lp-kicker">PRICING</span>
@@ -789,8 +196,84 @@
       </div>
     </section>
 
+    <!-- ============ CUSTOMER REVIEWS ============ -->
+    <section class="lp-section lp-section-alt" id="testimonials">
+      <div class="lp-container">
+        <div class="lp-head reveal">
+          <span class="lp-kicker">CUSTOMER REVIEWS</span>
+          <h2>Trusted by Engineering Leaders</h2>
+          <p>See how teams run their multi-tenant workloads with security and confidence.</p>
+        </div>
+
+        <div class="lp-reviews-grid">
+          <!-- Review 1 -->
+          <article class="lp-review-card reveal">
+            <div class="lp-review-stars">
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+            </div>
+            <p class="lp-review-quote">
+              "We provisioned 45 enterprise client workspaces in our first week. The automated schema isolation and RBAC saved our backend team at least 4 months of complex infrastructure engineering."
+            </p>
+            <div class="lp-review-author">
+              <img class="lp-review-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120" alt="Laura Wilson" />
+              <div class="lp-review-meta">
+                <span class="lp-review-name">Laura Wilson</span>
+                <span class="lp-review-role">VP of Engineering, CodeAxis</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Review 2 -->
+          <article class="lp-review-card reveal" style="transition-delay: 100ms;">
+            <div class="lp-review-stars">
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+            </div>
+            <p class="lp-review-quote">
+              "The real-time audit feed and Kanban dashboards gave our SOC-2 auditors everything they needed in minutes. It is exceedingly rare to find a multi-tenant platform with this level of architectural depth."
+            </p>
+            <div class="lp-review-author">
+              <img class="lp-review-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120" alt="David Vance" />
+              <div class="lp-review-meta">
+                <span class="lp-review-name">David Vance</span>
+                <span class="lp-review-role">Head of Infrastructure, Apex Dynamics</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Review 3 -->
+          <article class="lp-review-card reveal" style="transition-delay: 200ms;">
+            <div class="lp-review-stars">
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+              <span class="material-symbols-outlined star-icon">star</span>
+            </div>
+            <p class="lp-review-quote">
+              "Our project managers and clients are finally in complete harmony. The isolated tenant views ensure customers only see their specific milestones with zero risk of cross-tenant data bleed."
+            </p>
+            <div class="lp-review-author">
+              <img class="lp-review-avatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=120" alt="Elena Rostova" />
+              <div class="lp-review-meta">
+                <span class="lp-review-name">Elena Rostova</span>
+                <span class="lp-review-role">Principal Cloud Architect, DataMesh</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ HOW IT WORKS ============ -->
-    <section class="lp-section lp-section-alt" id="how">
+    <section class="lp-section" id="how">
       <div class="lp-container">
         <div class="lp-head reveal">
           <span class="lp-kicker">HOW IT WORKS</span>
@@ -809,14 +292,112 @@
       </div>
     </section>
 
-    <!-- ============ CTA ============ -->
-    <section class="lp-cta">
+    <!-- ============ CONTACT SALES / GET IN TOUCH ============ -->
+    <section class="lp-section lp-section-alt" id="contact">
       <div class="lp-container">
-        <div class="lp-cta-card reveal">
-          <h2>Ready to organize your team?</h2>
-          <p>Create a workspace or sign in to explore the live dashboard.</p>
-          <div class="lp-hero-actions">
-            <a routerLink="/login" class="lp-btn lp-btn-outline lp-btn-lg" id="cta-signin">Sign In</a>
+        <div class="lp-contact-layout">
+          <!-- Left info card -->
+          <div class="lp-contact-info reveal">
+            <span class="lp-kicker">GET IN TOUCH</span>
+            <h2>Have Architectural Questions?</h2>
+            <p class="lp-contact-desc">
+              Our solutions engineering team can guide you through tenant isolation strategies, custom database sharding, or volume enterprise licensing.
+            </p>
+
+            <div class="lp-contact-channels">
+              <div class="lp-channel-item">
+                <div class="lp-channel-icon"><span class="material-symbols-outlined">mail</span></div>
+                <div>
+                  <span class="lp-channel-label">Email Us Directly</span>
+                  <span class="lp-channel-value">{{ supportEmail() || 'enterprise@saasplatform.com' }}</span>
+                </div>
+              </div>
+
+              <div class="lp-channel-item">
+                <div class="lp-channel-icon"><span class="material-symbols-outlined">support_agent</span></div>
+                <div>
+                  <span class="lp-channel-label">Technical Response SLA</span>
+                  <span class="lp-channel-value">Average response under 2 hours</span>
+                </div>
+              </div>
+
+              <div class="lp-channel-item">
+                <div class="lp-channel-icon"><span class="material-symbols-outlined">public</span></div>
+                <div>
+                  <span class="lp-channel-label">Enterprise Deployment</span>
+                  <span class="lp-channel-value">Dedicated Cloud &amp; High Availability SLA</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right form card -->
+          <div class="lp-contact-form-wrap reveal" style="transition-delay: 150ms;">
+            @if (contactSubmitted()) {
+              <div class="lp-contact-success">
+                <span class="material-symbols-outlined success-icon">check_circle</span>
+                <h3>Message Received!</h3>
+                <p>Thank you for reaching out. One of our senior solutions architects will contact you shortly.</p>
+                <button type="button" class="lp-btn lp-btn-outline lp-btn-sm" (click)="contactSubmitted.set(false)">Send Another Message</button>
+              </div>
+            } @else {
+              <form class="lp-contact-form" (submit)="submitContact($event)">
+                <div class="lp-form-row">
+                  <div class="lp-input-group">
+                    <label for="c-first-name">First Name</label>
+                    <input type="text" id="c-first-name" class="lp-styled-input" placeholder="e.g. Alex" required />
+                  </div>
+                  <div class="lp-input-group">
+                    <label for="c-last-name">Last Name</label>
+                    <input type="text" id="c-last-name" class="lp-styled-input" placeholder="e.g. Mercer" required />
+                  </div>
+                </div>
+
+                <div class="lp-input-group">
+                  <label for="c-work-email">Work Email</label>
+                  <input type="email" id="c-work-email" class="lp-styled-input" placeholder="alex@company.com" required />
+                </div>
+
+                <div class="lp-input-group">
+                  <label for="c-org-name">Organization / Company</label>
+                  <input type="text" id="c-org-name" class="lp-styled-input" placeholder="Company, Inc." required />
+                </div>
+
+                <div class="lp-input-group">
+                  <label for="c-message">How can we help your team?</label>
+                  <textarea id="c-message" class="lp-styled-input lp-styled-textarea" rows="4" placeholder="Tell us about your multi-tenant scale, team size, or timeline..." required></textarea>
+                </div>
+
+                <button type="submit" class="lp-btn-contact-submit">
+                  <span>Send Message</span>
+                  <span class="material-symbols-outlined">send</span>
+                </button>
+              </form>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EXPLORE CTA BANNER (PLACED AFTER GET IN TOUCH - EXACT USER MATCH) ============ -->
+    <section class="lp-section lp-cta-banner-section">
+      <div class="lp-container">
+        <div class="lp-showcase-cta reveal">
+          <div class="lp-cta-left">
+            <div class="lp-cta-icon-box">
+              <span class="material-symbols-outlined">rocket_launch</span>
+            </div>
+            <div class="lp-cta-text">
+              <h3>Ready to explore the platform?</h3>
+              <p>Experience how our multi-tenant SaaS platform helps teams work smarter and achieve more.</p>
+            </div>
+          </div>
+          <div class="lp-cta-actions">
+            <a routerLink="/register-tenant" class="lp-btn-cta-primary" id="cta-explore">
+              <span>Explore Platform</span>
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </a>
+            <a routerLink="/login" class="lp-btn-cta-signin" id="cta-signin">Sign In</a>
           </div>
         </div>
       </div>
@@ -831,8 +412,9 @@
           <span class="lp-brand-mark"><span class="material-symbols-outlined">hub</span></span>
           <span class="lp-brand-name">Multi-Tenant SaaS Platform</span>
         </a>
-        <p>Multi-tenant organization management for modern teams.</p>
+        <p>Enterprise multi-tenant organization control plane engineered for modern teams.</p>
       </div>
+
       <div>
         <h4>Product</h4>
         <a href="#features">Features</a>
@@ -840,13 +422,24 @@
         <a href="#roles">Roles</a>
         <a href="#how">How it works</a>
       </div>
+
+      <!-- COMPANY COLUMN - EXACT MATCH TO USER'S IMAGE 1 -->
+      <div class="lp-footer-col lp-footer-company">
+        <h4>COMPANY</h4>
+        <a href="#testimonials" class="lp-company-link">Customer Reviews</a>
+        <a href="#contact" class="lp-company-link">Contact Sales</a>
+      </div>
+
       <div>
         <h4>Account</h4>
         <a routerLink="/login">Sign In</a>
+        <a routerLink="/register-tenant">Register Workspace</a>
       </div>
+
       <div>
         <h4>Support</h4>
-        <a href="mailto:support@saasplatform.com">support@saasplatform.com</a>
+        <a [href]="'mailto:' + (supportEmail() || 'support@saasplatform.com')">{{ supportEmail() || 'support@saasplatform.com' }}</a>
+        <a href="#contact">Technical Helpdesk</a>
       </div>
     </div>
     <div class="lp-container lp-footer-bottom">

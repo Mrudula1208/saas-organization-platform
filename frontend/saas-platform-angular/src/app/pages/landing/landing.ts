@@ -57,11 +57,11 @@ export class LandingPage implements OnInit, AfterViewInit, OnDestroy {
       .sort((a, b) => a.price - b.price)
   );
 
-  /** Active showcase tab for the interactive product showcase section */
-  readonly activeShowcaseTab = signal<'workspace' | 'projects' | 'tasks' | 'team' | 'reports' | 'settings'>('team');
+  readonly contactSubmitted = signal(false);
 
-  setActiveShowcaseTab(tab: 'workspace' | 'projects' | 'tasks' | 'team' | 'reports' | 'settings'): void {
-    this.activeShowcaseTab.set(tab);
+  submitContact(event: Event): void {
+    event.preventDefault();
+    this.contactSubmitted.set(true);
   }
 
   /** The middle plan is highlighted as "Most popular". */
