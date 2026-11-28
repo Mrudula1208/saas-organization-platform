@@ -11,9 +11,9 @@ namespace SaaSPlatform.Infrastructure
 {
     public static class SeedData
     {
-        public static Task Initialize(ApplicationDbContext context) => Initialize(context, null);
+        public static Task Initialize(ApplicationDbContext context) => Initialize(context, null, false);
 
-        public static async Task Initialize(ApplicationDbContext context, IConfiguration? configuration)
+        public static async Task Initialize(ApplicationDbContext context, IConfiguration? configuration, bool isDevelopment = false)
         {
             context.Database.EnsureCreated();
 
@@ -93,32 +93,33 @@ namespace SaaSPlatform.Infrastructure
             // =========================================================================
             // 3. Super Admin User (Single Root Administrator Account)
             // =========================================================================
-            var adminPassword = configuration?["Seed:AdminPassword"] ?? "admin123";
             var superAdminId = Guid.Parse("aaaa1111-2222-3333-4444-555566667777");
             var existingAdmin = await context.Users.FirstOrDefaultAsync(u => u.Id == superAdminId || u.Email == "admin@saas.com");
 
             if (existingAdmin == null)
             {
-                await context.Users.AddAsync(new User
+                var adminPassword = configuration?["Seed:AdminPassword"];
+                if (string.IsNullOrWhiteSpace(adminPassword) && isDevelopment)
                 {
-                    Id = superAdminId,
-                    FullName = "System Administrator",
-                    Email = "admin@saas.com",
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
-                    Role = "SuperAdmin",
-                    TenantId = systemTenantId,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    LastLogin = DateTime.UtcNow
-                });
-                await context.SaveChangesAsync();
-            }
-            else
-            {
-                existingAdmin.FullName = "System Administrator";
-                existingAdmin.Role = "SuperAdmin";
-                existingAdmin.PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword);
-                await context.SaveChangesAsync();
+                    adminPassword = "admin123";
+                }
+
+                if (!string.IsNullOrWhiteSpace(adminPassword))
+                {
+                    await context.Users.AddAsync(new User
+                    {
+                        Id = superAdminId,
+                        FullName = "System Administrator",
+                        Email = "admin@saas.com",
+                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
+                        Role = "SuperAdmin",
+                        TenantId = systemTenantId,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        LastLogin = DateTime.UtcNow
+                    });
+                    await context.SaveChangesAsync();
+                }
             }
         }
     }

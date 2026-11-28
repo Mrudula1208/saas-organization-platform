@@ -273,7 +273,7 @@ namespace SaaSPlatform.API
                 try
                 {
                     dbContext.Database.Migrate();
-                    SaaSPlatform.Infrastructure.SeedData.Initialize(dbContext, builder.Configuration).GetAwaiter().GetResult();
+                    SaaSPlatform.Infrastructure.SeedData.Initialize(dbContext, builder.Configuration, app.Environment.IsDevelopment()).GetAwaiter().GetResult();
                 }
                 catch (Exception ex)
                 {
