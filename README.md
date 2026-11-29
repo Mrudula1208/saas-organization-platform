@@ -1,11 +1,11 @@
 # Multi-Tenant SaaS Organization Platform
 
-[![.NET 8](https://img.shields.io/badge/.NET%208-ASP.NET%20Core%20Web%20API-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Angular 21](https://img.shields.io/badge/Angular%2021-Standalone%20%2B%20Signals-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
-[![SQL Server](https://img.shields.io/badge/Database-Microsoft%20SQL%20Server-CC292B?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
-[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-360%20Passed%20(100%25)-brightgreen?logo=checkmarx&logoColor=white)](backend/SaaSPlatform.Tests)
-[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-51%20Passed%20(100%25)-brightgreen?logo=vitest&logoColor=white)](frontend/saas-platform-angular)
-[![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture%20%2B%20RBAC-blue)](#4-architecture-overview)
+![.NET 8](https://img.shields.io/badge/.NET%208-ASP.NET%20Core%20Web%20API-512BD4?logo=dotnet&logoColor=white)
+![Angular 21](https://img.shields.io/badge/Angular%2021-Standalone%20%2B%20Signals-DD0031?logo=angular&logoColor=white)
+![SQL Server](https://img.shields.io/badge/Database-Microsoft%20SQL%20Server-CC292B?logo=microsoftsqlserver&logoColor=white)
+![Backend Tests](https://img.shields.io/badge/Backend%20Tests-360%20Passed-brightgreen?logo=checkmarx&logoColor=white)
+![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-51%20Passed-brightgreen?logo=vitest&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture%20%2B%20RBAC-blue)
 
 A full-stack, multi-tenant B2B SaaS platform engineered with **ASP.NET Core 8 Web API** and **Angular 21 (Standalone Components & Signals)**. The platform features isolated tenant workspaces within a shared database, 4-tier role-based access control, task management with an interactive Kanban board, internal subscription plan and payment modeling, programmatic PDF/Excel document export, and health check monitoring.
 
